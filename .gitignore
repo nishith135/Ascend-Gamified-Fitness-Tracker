@@ -29,3 +29,7 @@ dist/
 # OS
 .DS_Store
 Thumbs.db
+
+
+# Documentation
+docs/AI_PROMPT_LOG.md

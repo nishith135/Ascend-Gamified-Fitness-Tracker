@@ -1,6 +1,7 @@
 from django.db import models
 from django.db.models import F, Q
 from django.contrib.auth.models import User
+from django.contrib.postgres.indexes import GinIndex
 from django.core.validators import MinValueValidator
 from django.utils import timezone
 
@@ -121,6 +122,13 @@ class FoodItem(models.Model):
     manganese_mg = models.FloatField(null=True, blank=True)
 
     class Meta:
+        indexes = [
+            GinIndex(
+                fields=["name"],
+                name="fooditem_name_trgm_gin",
+                opclasses=["gin_trgm_ops"],
+            ),
+        ]
         constraints = [
             models.UniqueConstraint(
                 fields=["source", "source_id"],

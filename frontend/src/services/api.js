@@ -267,10 +267,53 @@ class ApiService {
     return this.request('/nutrition/today/');
   }
 
+  async getDayNutrition(dateStr) {
+    const param = dateStr ? `?date=${encodeURIComponent(dateStr)}` : '';
+    return this.request(`/nutrition/day/${param}`);
+  }
+
   async updateTodayNutrition(data) {
     return this.request('/nutrition/today/', {
       method: 'PATCH',
       body: JSON.stringify(data),
+    });
+  }
+
+  async searchFoods(query, limit = 20) {
+    return this.request(`/nutrition/foods/search/?q=${encodeURIComponent(query)}&limit=${limit}`);
+  }
+
+  async createFoodEntry(entryData) {
+    return this.request('/nutrition/entries/', {
+      method: 'POST',
+      body: JSON.stringify(entryData),
+    });
+  }
+
+  async updateFoodEntry(id, updateData) {
+    return this.request(`/nutrition/entries/${id}/`, {
+      method: 'PATCH',
+      body: JSON.stringify(updateData),
+    });
+  }
+
+  async deleteFoodEntry(id) {
+    return this.request(`/nutrition/entries/${id}/`, {
+      method: 'DELETE',
+    });
+  }
+
+  async addCustomFood(foodData) {
+    return this.request('/nutrition/foods/custom/', {
+      method: 'POST',
+      body: JSON.stringify(foodData),
+    });
+  }
+
+  async logWater(waterMlDelta, dateStr) {
+    return this.request('/nutrition/water/', {
+      method: 'POST',
+      body: JSON.stringify({ water_ml_delta: waterMlDelta, date: dateStr }),
     });
   }
 
