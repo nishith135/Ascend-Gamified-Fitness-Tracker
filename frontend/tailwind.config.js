@@ -8,6 +8,28 @@ module.exports = {
   theme: {
     extend: {
       "colors": {
+          // ASCEND Modern Light Theme Tokens (Additive)
+          "app-canvas": "#F8F9FA",
+          "app-surface": "#FFFFFF",
+          "app-surface-subtle": "#F1F3F5",
+          "app-border": "#E9ECEF",
+          "app-border-strong": "#CED4DA",
+          "app-text": {
+            "primary": "#1A1D20",
+            "secondary": "#6C757D",
+            "tertiary": "#ADB5BD"
+          },
+          "brand": {
+            "forest": "#1B4D3E",
+            "forest-dark": "#13382D",
+            "forest-soft": "#E8F2EE"
+          },
+          "macro": {
+            "protein": "#7950F2",
+            "carbs": "#FAB005",
+            "fat": "#FA5252",
+            "water": "#228BE6"
+          },
           "on-secondary": "#5e1425",
           "surface-bright": "#483435",
           "secondary": "#ffb2bb",
@@ -77,6 +99,9 @@ module.exports = {
           }
       },
       "boxShadow": {
+        "card-subtle": "0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05)",
+        "card-elevation": "0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05)",
+        "phone-frame": "0 0 40px rgba(0, 0, 0, 0.06)",
         "crimson-glow": "0 0 15px -3px rgba(225, 29, 72, 0.35)",
         "crimson-focus": "0 0 20px 2px rgba(225, 29, 72, 0.5)",
         "inner-glow": "inset 0 0 12px rgba(225, 29, 72, 0.15)"

@@ -16,61 +16,52 @@ export default function WaterReservoirCard({ waterMl = 0, waterTargetMl = 3000, 
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg relative overflow-hidden">
-      {/* Glow effect */}
-      <div className="absolute top-0 right-0 w-48 h-48 bg-blue-500/5 rounded-full blur-2xl pointer-events-none" />
-
-      <div className="flex items-center justify-between mb-3">
-        <div>
-          <span className="text-[10px] font-mono text-blue-400 uppercase tracking-widest block">
-            MANA RESERVOIR
+    <div className="app-card p-4 space-y-3.5">
+      <div className="flex items-center justify-between pb-2 border-b border-app-border">
+        <div className="flex items-center gap-2">
+          <span className="material-symbols-outlined text-[#228BE6] text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>
+            water_drop
           </span>
-          <h3 className="text-base font-extrabold text-white tracking-wide">
-            Hydration (Water)
-          </h3>
+          <div>
+            <span className="text-[10px] font-semibold tracking-wider text-neutral-500 uppercase block">
+              Hydration Tracker
+            </span>
+            <h3 className="text-base font-bold text-neutral-900 tracking-tight">
+              Daily Water Intake
+            </h3>
+          </div>
         </div>
 
         <div className="text-right">
-          <span className="text-xl font-bold font-mono text-blue-400">
+          <span className="text-lg font-bold text-neutral-900 tabular-nums">
             {waterMl}
           </span>
-          <span className="text-xs text-slate-500 font-mono"> / {waterTargetMl} ml</span>
+          <span className="text-xs font-medium text-neutral-500 tabular-nums"> / {waterTargetMl} ml</span>
         </div>
       </div>
 
-      {/* Mana progress bar */}
-      <div className="w-full h-3 bg-slate-950 rounded-full overflow-hidden border border-slate-800 mb-4">
+      {/* Hydration progress bar */}
+      <div className="w-full h-2.5 bg-neutral-100 rounded-full overflow-hidden border border-neutral-200/60">
         <div
-          className="h-full bg-gradient-to-r from-blue-600 via-cyan-500 to-sky-400 transition-all duration-500"
+          className="h-full bg-[#228BE6] rounded-full transition-all duration-500"
           style={{ width: `${percent}%` }}
         />
       </div>
 
       {/* Quick Add Buttons */}
-      <div className="flex gap-2">
-        <button
-          onClick={() => handleQuickAdd(250)}
-          disabled={adding}
-          className="flex-1 py-1.5 bg-slate-950 hover:bg-blue-950/60 border border-slate-800 hover:border-blue-500/50 text-blue-300 rounded-lg text-xs font-semibold font-mono transition-all flex items-center justify-center gap-1"
-        >
-          +250 ml
-        </button>
-        <button
-          onClick={() => handleQuickAdd(500)}
-          disabled={adding}
-          className="flex-1 py-1.5 bg-slate-950 hover:bg-blue-950/60 border border-slate-800 hover:border-blue-500/50 text-blue-300 rounded-lg text-xs font-semibold font-mono transition-all flex items-center justify-center gap-1"
-        >
-          +500 ml
-        </button>
-        <button
-          onClick={() => handleQuickAdd(1000)}
-          disabled={adding}
-          className="flex-1 py-1.5 bg-slate-950 hover:bg-blue-950/60 border border-slate-800 hover:border-blue-500/50 text-blue-300 rounded-lg text-xs font-semibold font-mono transition-all flex items-center justify-center gap-1"
-        >
-          +1000 ml
-        </button>
+      <div className="flex gap-2 pt-0.5">
+        {[250, 500, 1000].map((amount) => (
+          <button
+            key={amount}
+            onClick={() => handleQuickAdd(amount)}
+            disabled={adding}
+            className="flex-1 py-2 bg-[#F8F9FA] hover:bg-sky-50 active:bg-sky-100 border border-neutral-200/80 hover:border-sky-300 text-sky-800 rounded-xl text-xs font-semibold tabular-nums transition-all flex items-center justify-center gap-1 active:scale-95 disabled:opacity-50"
+            title={`Log ${amount}ml of water`}
+          >
+            +{amount} ml
+          </button>
+        ))}
       </div>
     </div>
   );
 }
-

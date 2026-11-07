@@ -1,6 +1,6 @@
 # ASCEND — Current Project State & Engineering Handoff
 
-**Last Updated:** November 2, 2026  
+**Last Updated:** November 6, 2026  
 **Document Status:** Live Reference (Must be maintained after meaningful implementation increments)
 
 ---
@@ -65,19 +65,70 @@ The core nutrition tracking engine has recently been implemented (`specs/001-nut
 - `[Previously Verified]` Implemented AI Coach tool calling (`ai/tools.py`) and multi-provider client (`ai/client.py`).
 - `[Previously Verified]` Implemented `Friendship` model and rolling 7-day leaderboard calculations (`social/views.py`).
 
+### 4.4 Phase 1: Frontend Foundation & Mobile Shell Modernization
+- `[Verified: 2026-11-04]` **Mobile Phone Viewport:** Constrained application shell to `max-w-[430px]` centered phone frame on desktop with off-white framing canvas (`#F1F3F5`), `h-dvh` height boundary, and safe-area insets.
+- `[Verified: 2026-11-04]` **Design Tokens:** Added light theme tokens (`app-canvas`, `app-surface`, `app-border`, `brand.forest`, `macro.*`) to `frontend/tailwind.config.js` while additively preserving legacy classes.
+- `[Verified: 2026-11-04]` **Global Styling & Typography:** Updated `frontend/public/index.html` (Inter/system typography, theme color `#F8F9FA`, ASCEND brand metadata) and `frontend/src/index.css` (safe-area utilities).
+- `[Verified: 2026-11-04]` **Modular Layout Shell:** Created `frontend/src/components/layout/AppLayout.js`, `TopAppBar.js`, and `BottomNavBar.js`.
+- `[Verified: 2026-11-04]` **Dynamic Route Header:** `TopAppBar.js` dynamically displays current route titles without redundant per-page outer headers.
+- `[Verified: 2026-11-04]` **Persistent Mobile Navigation:** `BottomNavBar.js` delivers a standardized 6-tab dock with optical icon alignment, min 44px touch targets, and `aria-current="page"`.
+- `[Verified: 2026-11-04]` **Performance & Stability:** Deactivated continuous WebGL render loop (`ShaderBackground.js`) from active application tree.
+- `[Verified: 2026-11-04]` **Verification:** Passed production build (`npm run build`, exit code 0) and backend regression suite (`python manage.py test nutrition`, 20/20 passed).
+
+### 4.5 Phase 2A & 2B: Canvas Alignment & Dashboard (Overview) Modernization
+- `[Verified: 2026-11-06]` **Canvas Alignment:** Updated `AppLayout.js` container background to `bg-app-canvas` (`#F8F9FA`), establishing proper soft contrast for white cards. Added `.app-card` surface utility to `index.css` without altering or removing legacy classes.
+- `[Verified: 2026-11-06]` **Athlete Profile & Identity:** Modernized profile header with forest green avatar (`#1B4D3E`), refined level/rank/streak badges, SVG weekly workout ring with neutral track (`#E9ECEF`) and forest green progress stroke, and clean XP progression bar with tabular numbers.
+- `[Verified: 2026-11-06]` **Attributes & Stat Radar:** All 6 attributes (STR, VIT, AGI, END, FLX, PER) styled into clean metric wells (`#F8F9FA`). Recharts RadarChart refactored with neutral grid (`#E9ECEF`), muted labels (`#6C757D`), and forest green polygon (`#1B4D3E`).
+- `[Verified: 2026-11-06]` **Active Quests & AI Directives:** Converted quest cards to clean cards with daily/weekly badge chips, progress bar, and claim states. Preserved AI Coach directive generation button (`handleSummonAiQuests`) and dismissible directives panel.
+- `[Verified: 2026-11-06]` **Recent Workouts:** Converted "Recent Clears" into modern workouts list with tabular XP rewards.
+- `[Verified: 2026-11-06]` **Verification:** `npm run build` completed with exit code 0 (`File sizes after gzip: 220.79 kB build\static\js\main.7a7cd14c.js`). Zero backend modifications, zero dependency additions, and zero API changes.
+
+### 4.6 Phase 2C: Nutrition & Fuel Modernization
+- `[Verified: 2026-11-07]` **Mobile Container & Date Navigation:** `NutritionPage.js` refactored into a single-column mobile view (`space-y-4 pb-6 text-neutral-800`), removing legacy desktop classes (`max-w-5xl`, `md:grid-cols-2`). Clean date navigator card (`app-card p-3`) with formatted date, left/right day controls, and today reset.
+- `[Verified: 2026-11-07]` **Daily Caloric & Macro Totals (`DailyTotalsCard.js`):** White card container (`#FFFFFF`), neutral calorie track with forest green progress fill, and 3 semantic macronutrient wells adhering to Constitution Section 2:
+  - **Protein:** Vibrant Purple (`#7950F2`) indicator and pill
+  - **Carbohydrates:** Warm Golden Amber / Yellow (`#FAB005`) indicator and pill
+  - **Fat:** Warm Coral Red (`#FA5252`) indicator and pill
+  - Preserved legacy record badge and approximate estimation warnings.
+- `[Verified: 2026-11-07]` **Hydration Tracker (`WaterReservoirCard.js`):** Azure Blue (`#228BE6`) hydration progress bar, tabular volume indicators (`{waterMl} / {waterTargetMl} ml`), and clean quick-add pills (`+250 ml`, `+500 ml`, `+1000 ml`).
+- `[Verified: 2026-11-07]` **Meal Slots & Food Entries (`MealSection.js` & `FoodEntryRow.js`):** Clean meal cards for Breakfast, Lunch, Dinner, Snack with calorie and macro subtotals, light food entry rows with inline gram weight editor, and accessible edit/delete actions.
+- `[Verified: 2026-11-07]` **Micronutrient Targets & Intake Caps (`Core10Card.js`):** Clean segmented toggle ("Core Goals" vs "Intake Caps"), light progress bars, and strict preservation of Null vs Zero data integrity (missing nutrients display as Unknown, never 0).
+- `[Verified: 2026-11-07]` **Search & Custom Food Modals (`FoodSearchModal.js` & `CustomFoodModal.js`):** Refactored into clean mobile sheets with neutral inputs, forest green action buttons, and portion pickers.
+- `[Verified: 2026-11-07]` **7-Day Caloric Trend:** Clean vertical sparkline bars on white card with active day highlighting and tabular calories.
+- `[Verified: 2026-11-07]` **Verification:** Passed frontend production build (`npm run build`, exit code 0, gzipped JS `220.64 kB`, CSS `12.6 kB`) and backend regression suite (`backend/manage.py test nutrition`, 20/20 tests passed). Zero backend or API contract modifications.
+
 ---
 
 ## 5. Work in Progress (Uncommitted Working Tree State)
 
-`[In Progress]` The following files represent working tree modifications from the Phase 4 Nutrition feature that are currently unstaged and protected:
-- `backend/ascend/settings.py` (CORS and installed apps updates)
-- `backend/nutrition/models.py` (Core nutrition models)
-- `backend/nutrition/serializers.py` (Nutrition serializers)
-- `backend/nutrition/urls.py` (Nutrition routing)
-- `backend/nutrition/views.py` (Nutrition view endpoints)
-- `frontend/src/pages/NutritionPage.js` (Updated nutrition page container)
-- `frontend/src/services/api.js` (Nutrition client methods)
-- Untracked management commands, migrations, tests, and component files under `backend/nutrition/` and `frontend/src/components/nutrition/`
+`[In Progress]` The following files represent working tree modifications currently unstaged and protected:
+- **Phase 1 Frontend Foundation & Mobile Shell:**
+  - `frontend/public/index.html` (Mobile viewport, ASCEND title, brand metadata)
+  - `frontend/tailwind.config.js` (Light theme color & shadow tokens)
+  - `frontend/src/index.css` (Background framing, safe-area utilities, `.app-card` utility)
+  - `frontend/src/App.js` (Shell integration, public route framing, ShaderBackground deactivation)
+  - `frontend/src/components/layout/AppLayout.js` (Mobile phone shell container with `#F8F9FA` canvas)
+  - `frontend/src/components/layout/TopAppBar.js` (Dynamic route header)
+  - `frontend/src/components/layout/BottomNavBar.js` (Mobile navigation bar)
+- **Phase 2B Dashboard Overview Modernization:**
+  - `frontend/src/pages/DashboardPage.js` (Clean white card presentation, radar, and quests)
+- **Phase 2C Nutrition & Fuel Modernization:**
+  - `frontend/src/pages/NutritionPage.js` (Mobile date navigator, single-column meal slots, 7-day sparkline)
+  - `frontend/src/components/nutrition/DailyTotalsCard.js` (Semantic macro pillars: Purple, Yellow, Coral)
+  - `frontend/src/components/nutrition/WaterReservoirCard.js` (Azure blue hydration tracker)
+  - `frontend/src/components/nutrition/MealSection.js` (Clean meal slot cards with subtotals)
+  - `frontend/src/components/nutrition/FoodEntryRow.js` (Inline gram weight editor and accessible actions)
+  - `frontend/src/components/nutrition/Core10Card.js` (Segmented core goals vs intake caps)
+  - `frontend/src/components/nutrition/FoodSearchModal.js` (Mobile food search dialog and portion sizing)
+  - `frontend/src/components/nutrition/CustomFoodModal.js` (Custom food registration dialog)
+- **Phase 4 Nutrition Backend:**
+  - `backend/ascend/settings.py` (CORS and installed apps updates)
+  - `backend/nutrition/models.py` (Core nutrition models)
+  - `backend/nutrition/serializers.py` (Nutrition serializers)
+  - `backend/nutrition/urls.py` (Nutrition routing)
+  - `backend/nutrition/views.py` (Nutrition view endpoints)
+  - `frontend/src/services/api.js` (Nutrition client methods)
+  - Untracked management commands, migrations, and test files under `backend/nutrition/`
 
 ---
 
@@ -90,14 +141,14 @@ The core nutrition tracking engine has recently been implemented (`specs/001-nut
    - `WorkoutSessionFinishSerializer.update` handles XP math, streak updates, and achievement evaluation. Needs decoupling into `workouts/services.py` (logged in ADR-004).
 3. `[Verified]` **In-Memory Leaderboard Aggregation:**
    - `social/views.py:LeaderboardView` loops across all users in memory rather than using database-level `annotate(Sum('sessions__xp_earned'))`. Needs optimization when scaling.
-4. `[Verified]` **Dark HUD Styling Coupling:**
-   - Frontend components still reference `obsidian-void`, `monarch-crimson`, and `ShaderBackground.js` which must be replaced during the light-theme transition.
+4. `[Verified]` **Remaining Legacy Screen Styling:**
+   - Feature pages (`ExerciseLibraryPage`, `ActiveWorkoutPage`, `TemplatesPage`, `HistoryPage`, `SocialPage`, `CoachPage`, `AchievementsPage`) still reference legacy dark classes and are scheduled for sequential migration.
 
 ---
 
 ## 7. Pending Architectural & Design Decisions
 
-- `[Proposed]` **ADR-003 (Visual Modernization Tokens):** Approval of final warm off-white surface hex values and forest green primary brand token.
+- `[Verified]` **ADR-003 (Visual Modernization Tokens):** Implemented across Shell, Dashboard, and Nutrition (`#F8F9FA` canvas, `#1B4D3E` forest green, Purple/Yellow/Coral/Azure macro tokens).
 - `[Proposed]` **ADR-004 (Workout Service Layer Extraction):** Approval to extract finish session logic from `WorkoutSessionFinishSerializer` into `workouts/services.py`.
 - `[Blocked]` **UI/UX Skill Ingestion:** Awaiting project owner to provide the custom UI/UX design skill to govern component-level visual implementation.
 
@@ -105,7 +156,6 @@ The core nutrition tracking engine has recently been implemented (`specs/001-nut
 
 ## 8. Current Priorities & Next Steps
 
-1. **Priority 1 (Current Task):** Refine repository-local engineering workflow and governance files (`AGENTS.md`, `PROJECT_STATE.md`, `ENGINEERING_RULES.md`, `DESIGN_SYSTEM.md`, `ascend-implement/SKILL.md`).
-2. **Priority 2:** Review and ingest the custom UI/UX design skill once provided by the project owner.
-3. **Priority 3:** Produce an implementation plan for modernizing `tailwind.config.js`, `index.css`, and shared layout components (`TopAppBar`, `BottomNavBar`, removal of `ShaderBackground.js`) into the light-theme design system.
-4. **Priority 4:** Progressively modernize frontend pages (`DashboardPage`, `NutritionPage`, `ActiveWorkoutPage`, etc.).
+1. **Phases 1, 2A, 2B & 2C Complete:** Mobile shell foundation, `DashboardPage` (Overview), and `NutritionPage` (Nutrition & Fuel) modernized and verified.
+2. **Next Step — Phase 2D Planning:** Plan the modernization of `TemplatesPage.js` (Routines), `ExerciseLibraryPage.js` (Exercise Codex), and `HistoryPage.js` (History & Activity).
+3. **Continuous Verification:** Maintain zero regressions on existing backend test suites and frontend production builds.

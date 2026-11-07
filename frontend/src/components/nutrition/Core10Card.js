@@ -10,48 +10,51 @@ export default function Core10Card({ coreNutrients }) {
   );
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg">
+    <div className="app-card p-4 space-y-3.5">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-800">
-        <div>
-          <span className="text-[10px] font-mono text-cyan-400 uppercase tracking-widest block">
-            [ SYSTEM HONESTY MATRIX ]
-          </span>
-          <h2 className="text-base font-extrabold text-white tracking-wide">
-            Core Micronutrients & Limits
-          </h2>
-          <p className="text-[11px] text-slate-500 mt-0.5">
-            Targets referenced from authoritative baseline standards. Missing values are displayed as unknown.
-          </p>
+      <div className="flex flex-col gap-2.5 pb-2.5 border-b border-app-border">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <span className="text-[10px] font-semibold tracking-wider text-neutral-500 uppercase block">
+              Nutrient Density
+            </span>
+            <h2 className="text-base font-bold text-neutral-900 tracking-tight">
+              Micronutrient Targets & Caps
+            </h2>
+          </div>
+
+          {/* Tab Toggle Segmented Control */}
+          <div className="flex bg-[#F1F3F5] p-1 rounded-xl border border-app-border shrink-0">
+            <button
+              onClick={() => setActiveTab('core')}
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                activeTab === 'core'
+                  ? 'bg-white text-brand-forest shadow-sm'
+                  : 'text-neutral-500 hover:text-neutral-800'
+              }`}
+            >
+              Core Goals
+            </button>
+            <button
+              onClick={() => setActiveTab('limit')}
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                activeTab === 'limit'
+                  ? 'bg-white text-rose-700 shadow-sm'
+                  : 'text-neutral-500 hover:text-neutral-800'
+              }`}
+            >
+              Intake Caps
+            </button>
+          </div>
         </div>
 
-        {/* Tab Toggle */}
-        <div className="flex bg-slate-950 p-1 rounded-lg border border-slate-800">
-          <button
-            onClick={() => setActiveTab('core')}
-            className={`px-3 py-1 rounded text-xs font-semibold transition-all ${
-              activeTab === 'core'
-                ? 'bg-cyan-950 text-cyan-300 border border-cyan-500/40 shadow-sm'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Core Goals
-          </button>
-          <button
-            onClick={() => setActiveTab('limit')}
-            className={`px-3 py-1 rounded text-xs font-semibold transition-all ${
-              activeTab === 'limit'
-                ? 'bg-rose-950 text-rose-300 border border-rose-500/40 shadow-sm'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Intake Caps (Limits)
-          </button>
-        </div>
+        <p className="text-[11px] text-neutral-500 leading-normal">
+          Targets referenced from ICMR-NIN RDA standards. Unmeasured values are represented as unknown (Null vs Zero standard).
+        </p>
       </div>
 
-      {/* Grid of Nutrients */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      {/* List of Nutrients */}
+      <div className="grid grid-cols-1 gap-2.5">
         {filtered.map((n) => {
           const isLimit = n.kind === 'limit';
           const target = n.target;
@@ -62,26 +65,26 @@ export default function Core10Card({ coreNutrients }) {
               : 0;
 
           // Progress bar color logic
-          let barColor = 'from-cyan-500 to-blue-500';
+          let barBg = 'bg-brand-forest';
           if (isLimit) {
-            barColor = percent > 100 ? 'from-rose-500 to-red-600' : 'from-emerald-500 to-teal-500';
+            barBg = percent > 100 ? 'bg-rose-500' : 'bg-emerald-600';
           } else if (percent >= 100) {
-            barColor = 'from-emerald-400 to-cyan-400';
+            barBg = 'bg-emerald-600';
           }
 
           return (
             <div
               key={n.key}
-              className="p-3 bg-slate-950/60 border border-slate-800/80 rounded-lg flex flex-col justify-between"
+              className="p-3 bg-[#F8F9FA] border border-app-border rounded-xl flex flex-col justify-between space-y-1.5"
             >
               <div>
                 <div className="flex justify-between items-start gap-2 mb-1">
                   <div>
-                    <span className="font-semibold text-slate-200 text-xs">
+                    <span className="font-semibold text-neutral-900 text-xs">
                       {n.label}
                     </span>
                     {n.plain_label && (
-                      <span className="text-[10px] text-slate-500 block">
+                      <span className="text-[10px] text-neutral-500 block">
                         {n.plain_label}
                       </span>
                     )}
@@ -89,29 +92,29 @@ export default function Core10Card({ coreNutrients }) {
 
                   <div className="text-right shrink-0">
                     {n.is_unknown ? (
-                      <span className="font-mono text-xs text-slate-500 italic">
+                      <span className="text-xs text-neutral-400 italic font-medium">
                         Unknown
                       </span>
                     ) : (
-                      <span className="font-mono font-bold text-xs text-white">
-                        {intake} <span className="text-[10px] text-slate-400">{n.unit}</span>
+                      <span className="font-bold text-xs text-neutral-900 tabular-nums">
+                        {intake} <span className="text-[10px] text-neutral-500">{n.unit}</span>
                       </span>
                     )}
                     {target && (
-                      <span className="text-[10px] text-slate-500 font-mono block">
-                        {isLimit ? 'max ' : 'goal '} {target} {n.unit}
+                      <span className="text-[10px] text-neutral-400 tabular-nums block">
+                        {isLimit ? 'Max ' : 'Goal '} {target} {n.unit}
                       </span>
                     )}
                   </div>
                 </div>
 
                 {/* Progress bar */}
-                <div className="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden my-2 border border-slate-800">
+                <div className="w-full h-1.5 bg-neutral-200/70 rounded-full overflow-hidden my-1">
                   {n.is_unknown ? (
-                    <div className="h-full bg-slate-800 w-full opacity-40" />
+                    <div className="h-full bg-neutral-300 w-full opacity-30" />
                   ) : (
                     <div
-                      className={`h-full bg-gradient-to-r ${barColor} transition-all duration-300`}
+                      className={`h-full ${barBg} rounded-full transition-all duration-300`}
                       style={{ width: `${Math.min(percent, 100)}%` }}
                     />
                   )}
@@ -119,12 +122,12 @@ export default function Core10Card({ coreNutrients }) {
               </div>
 
               {/* Data completeness & Citation footer */}
-              <div className="flex justify-between items-center text-[9px] font-mono text-slate-500 pt-1 border-t border-slate-900">
-                <span className={n.is_unknown ? 'text-amber-500/80' : 'text-slate-400'}>
+              <div className="flex justify-between items-center text-[10px] text-neutral-400 pt-1 border-t border-neutral-200/60">
+                <span className={n.is_unknown ? 'text-amber-600/90 font-medium' : 'text-neutral-500'}>
                   {n.data_completeness}
                 </span>
                 {n.source && (
-                  <span className="truncate max-w-[130px] text-slate-600" title={n.source}>
+                  <span className="truncate max-w-[140px] text-neutral-400" title={n.source}>
                     {n.source}
                   </span>
                 )}
@@ -136,4 +139,3 @@ export default function Core10Card({ coreNutrients }) {
     </div>
   );
 }
-

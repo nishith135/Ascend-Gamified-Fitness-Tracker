@@ -12,92 +12,92 @@ export default function DailyTotalsCard({ summary, isLegacy }) {
   const fat = summary.fat_g || 0;
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg relative overflow-hidden">
-      {/* Glow effect */}
-      <div className="absolute top-0 right-0 w-64 h-64 bg-cyan-500/5 rounded-full blur-3xl pointer-events-none" />
-
-      {/* Header with Honesty badge */}
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+    <div className="app-card p-4 space-y-4">
+      {/* Header with Honesty / Legacy Badges */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-app-border">
         <div>
-          <span className="text-[10px] font-mono text-cyan-400 uppercase tracking-widest block">
-            DAILY FUEL GAUGES
+          <span className="text-[10px] font-semibold tracking-wider text-neutral-500 uppercase block">
+            Daily Summary
           </span>
-          <h2 className="text-lg font-extrabold text-white tracking-wide">
-            Caloric & Macro Summary
+          <h2 className="text-base font-bold text-neutral-900 tracking-tight">
+            Caloric & Macro Intake
           </h2>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 flex-wrap">
           {isLegacy && (
-            <span className="px-2.5 py-1 text-xs font-mono bg-purple-950 text-purple-300 border border-purple-600/40 rounded-full">
-              Legacy record (no item breakdown)
+            <span className="px-2 py-0.5 text-[11px] font-medium bg-purple-50 text-purple-700 border border-purple-200/80 rounded-md">
+              Legacy record
             </span>
           )}
           {summary.is_approximate && (
-            <span className="px-2.5 py-1 text-xs font-mono bg-amber-950 text-amber-300 border border-amber-500/50 rounded-full flex items-center gap-1.5 shadow-[0_0_10px_rgba(245,158,11,0.2)]">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping" />
-              Approximate ({summary.approximate_entries_count} estimated)
+            <span className="px-2 py-0.5 text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200/80 rounded-md flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+              Approximate ({summary.approximate_entries_count})
             </span>
           )}
         </div>
       </div>
 
       {/* Calorie Bar */}
-      <div className="mb-5">
-        <div className="flex justify-between items-baseline mb-1.5">
-          <span className="text-xs text-slate-400">Total Calories</span>
+      <div className="space-y-1.5">
+        <div className="flex justify-between items-baseline">
+          <span className="text-xs font-medium text-neutral-500">Total Calories</span>
           <div>
-            <span className="text-xl font-extrabold text-white font-mono">
+            <span className="text-lg font-bold text-neutral-900 tabular-nums">
               {calories}
             </span>
-            <span className="text-xs text-slate-500 font-mono"> / {calorieTarget} kcal</span>
+            <span className="text-xs font-medium text-neutral-500 tabular-nums"> / {calorieTarget} kcal</span>
           </div>
         </div>
-        <div className="w-full h-3 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+        <div className="w-full h-2.5 bg-neutral-100 rounded-full overflow-hidden border border-neutral-200/60">
           <div
-            className="h-full bg-gradient-to-r from-cyan-500 to-blue-500 transition-all duration-500"
+            className="h-full bg-brand-forest rounded-full transition-all duration-500"
             style={{ width: `${calPercent}%` }}
           />
         </div>
       </div>
 
-      {/* Macronutrient breakdown */}
-      <div className="grid grid-cols-3 gap-3">
-        {/* Protein */}
-        <div className="p-3 bg-slate-950/70 border border-cyan-500/20 rounded-lg">
-          <div className="text-[11px] font-mono text-cyan-400 uppercase mb-0.5">
+      {/* Macronutrient breakdown (Semantic Colors) */}
+      <div className="grid grid-cols-3 gap-2.5">
+        {/* Protein — Vibrant Purple #7950F2 */}
+        <div className="p-3 bg-[#F8F9FA] border border-app-border rounded-xl flex flex-col">
+          <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#7950F2] mb-1">
+            <span className="w-2 h-2 rounded-full bg-[#7950F2]" />
             Protein
           </div>
-          <div className="text-lg font-bold text-white font-mono">
+          <div className="text-lg font-bold text-neutral-900 tabular-nums">
             {protein}g
           </div>
-          <div className="text-[10px] text-slate-500 font-mono">
+          <div className="text-[10px] text-neutral-400 tabular-nums mt-0.5">
             {Math.round(protein * 4)} kcal
           </div>
         </div>
 
-        {/* Carbs */}
-        <div className="p-3 bg-slate-950/70 border border-amber-500/20 rounded-lg">
-          <div className="text-[11px] font-mono text-amber-400 uppercase mb-0.5">
-            Carbohydrates
+        {/* Carbs — Warm Golden Amber #FAB005 */}
+        <div className="p-3 bg-[#F8F9FA] border border-app-border rounded-xl flex flex-col">
+          <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#D97706] mb-1">
+            <span className="w-2 h-2 rounded-full bg-[#FAB005]" />
+            Carbs
           </div>
-          <div className="text-lg font-bold text-white font-mono">
+          <div className="text-lg font-bold text-neutral-900 tabular-nums">
             {carbs}g
           </div>
-          <div className="text-[10px] text-slate-500 font-mono">
+          <div className="text-[10px] text-neutral-400 tabular-nums mt-0.5">
             {Math.round(carbs * 4)} kcal
           </div>
         </div>
 
-        {/* Fat */}
-        <div className="p-3 bg-slate-950/70 border border-rose-500/20 rounded-lg">
-          <div className="text-[11px] font-mono text-rose-400 uppercase mb-0.5">
-            Total Fat
+        {/* Fat — Warm Coral Red #FA5252 */}
+        <div className="p-3 bg-[#F8F9FA] border border-app-border rounded-xl flex flex-col">
+          <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#FA5252] mb-1">
+            <span className="w-2 h-2 rounded-full bg-[#FA5252]" />
+            Fat
           </div>
-          <div className="text-lg font-bold text-white font-mono">
+          <div className="text-lg font-bold text-neutral-900 tabular-nums">
             {fat}g
           </div>
-          <div className="text-[10px] text-slate-500 font-mono">
+          <div className="text-[10px] text-neutral-400 tabular-nums mt-0.5">
             {Math.round(fat * 9)} kcal
           </div>
         </div>
@@ -105,4 +105,3 @@ export default function DailyTotalsCard({ summary, isLegacy }) {
     </div>
   );
 }
-

@@ -74,84 +74,98 @@ export default function NutritionPage() {
 
   const isToday = selectedDate === new Date().toISOString().split('T')[0];
 
+  // Human friendly date label
+  const formattedDate = new Date(selectedDate + 'T00:00:00').toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
+
   return (
-    <div className="max-w-5xl mx-auto space-y-6 pb-12 px-4 text-slate-100">
+    <div className="space-y-4 pb-6 text-neutral-800">
       
-      {/* ── Top Header & Date Navigation ── */}
-      <section className="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-wrap justify-between items-center gap-4 shadow-lg">
-        <div>
-          <span className="font-mono text-[10px] text-cyan-400 tracking-widest uppercase flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-            SYSTEM DEPOT // PROTOCOL 001
+      {/* ── Date Navigator Card ── */}
+      <section className="app-card p-3 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="material-symbols-outlined text-brand-forest text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>
+            calendar_today
           </span>
-          <h1 className="text-xl font-black text-white tracking-wide mt-0.5">
-            Nutrition & Mana Depot
-          </h1>
+          <div className="min-w-0">
+            <span className="text-xs font-bold text-neutral-900 truncate block">
+              {formattedDate}
+            </span>
+            {isToday && (
+              <span className="text-[10px] font-semibold text-brand-forest tracking-wider uppercase">
+                Today's Log
+              </span>
+            )}
+          </div>
         </div>
 
-        {/* Date Selector */}
-        <div className="flex items-center gap-2 bg-slate-950 p-1.5 rounded-lg border border-slate-800 font-mono text-xs">
+        {/* Date Controls */}
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             onClick={() => handleDateChange(-1)}
-            className="px-2.5 py-1 text-slate-400 hover:text-white hover:bg-slate-800 rounded transition-colors"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
+            title="Previous Day"
+            aria-label="Previous Day"
           >
             ◀
-          </button>
-          <span className="px-3 font-semibold text-cyan-300">
-            {selectedDate} {isToday ? '(TODAY)' : ''}
-          </span>
-          <button
-            onClick={() => handleDateChange(1)}
-            className="px-2.5 py-1 text-slate-400 hover:text-white hover:bg-slate-800 rounded transition-colors"
-          >
-            ▶
           </button>
           {!isToday && (
             <button
               onClick={() => setSelectedDate(new Date().toISOString().split('T')[0])}
-              className="px-2 py-0.5 bg-slate-800 hover:bg-cyan-950 text-[10px] text-cyan-400 rounded transition-colors ml-1"
+              className="px-2 py-1 bg-brand-forest-soft hover:bg-brand-forest/15 text-[11px] font-semibold text-brand-forest rounded-md transition-colors"
             >
-              Reset
+              Today
             </button>
           )}
+          <button
+            onClick={() => handleDateChange(1)}
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
+            title="Next Day"
+            aria-label="Next Day"
+          >
+            ▶
+          </button>
         </div>
       </section>
 
       {loading && !dayData ? (
-        <div className="py-20 text-center">
-          <div className="w-8 h-8 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-xs font-mono text-slate-400">Synchronizing Hunter Provisions...</p>
+        <div className="py-16 text-center">
+          <div className="w-8 h-8 border-3 border-brand-forest border-t-transparent rounded-full animate-spin mx-auto mb-2.5" />
+          <p className="text-xs text-neutral-500">Loading daily nutrition...</p>
         </div>
       ) : (
         <>
-          {/* ── Daily Totals Gauges ── */}
+          {/* ── Daily Totals Gauges (Purple, Yellow, Coral) ── */}
           <DailyTotalsCard
             summary={dayData?.summary}
             isLegacy={dayData?.is_legacy}
           />
 
-          {/* ── Mana Hydration Reservoir ── */}
+          {/* ── Hydration Tracker (Azure Blue) ── */}
           <WaterReservoirCard
             waterMl={dayData?.summary?.water_ml || 0}
             waterTargetMl={dayData?.summary?.water_target_ml || 3000}
             onAddWater={handleAddWater}
           />
 
-          {/* ── Meal Logs Breakdown ── */}
-          <section className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="font-mono text-xs font-bold text-slate-400 uppercase tracking-wider">
-                Provisions By Meal Slot
+          {/* ── Meal Logs Breakdown (Single Column Mobile) ── */}
+          <section className="space-y-3">
+            <div className="flex items-center justify-between px-0.5">
+              <h2 className="text-xs font-semibold tracking-wider text-neutral-700 uppercase">
+                Meals Breakdown
               </h2>
               <button
                 onClick={() => handleOpenCustomFood()}
-                className="text-xs text-indigo-400 hover:text-indigo-300 font-semibold flex items-center gap-1 transition-colors"
+                className="text-xs text-brand-forest hover:text-brand-forest-dark font-semibold flex items-center gap-1 transition-colors"
               >
-                + Register Custom Food
+                + Custom Food
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-3">
               <MealSection
                 title="Breakfast"
                 mealKey="breakfast"
@@ -190,15 +204,15 @@ export default function NutritionPage() {
           {/* ── Core 10 Micronutrients & Limits ── */}
           <Core10Card coreNutrients={dayData?.core_nutrients} />
 
-          {/* ── 7-Day Consistency Sparkline ── */}
+          {/* ── 7-Day Consistency Trend ── */}
           {history.length > 0 && (
-            <section className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-              <h3 className="font-mono text-xs text-slate-400 font-bold uppercase tracking-wider mb-3">
-                7-Day Caloric & Hydration Trend
+            <section className="app-card p-4 space-y-3">
+              <h3 className="text-xs font-semibold tracking-wider text-neutral-700 uppercase">
+                7-Day Caloric Trend
               </h3>
-              <div className="grid grid-cols-7 gap-2 text-center font-mono">
+              <div className="grid grid-cols-7 gap-1.5 text-center">
                 {history.map((day, idx) => {
-                  const dateObj = new Date(day.date);
+                  const dateObj = new Date(day.date + 'T00:00:00');
                   const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'narrow' });
                   const isTodayCol = day.date === selectedDate;
                   const cals = day.calories || 0;
@@ -208,20 +222,21 @@ export default function NutritionPage() {
                     <div
                       key={idx}
                       onClick={() => setSelectedDate(day.date)}
-                      className={`cursor-pointer p-2 rounded-lg border transition-all ${
+                      className={`cursor-pointer p-1.5 rounded-xl border transition-all ${
                         isTodayCol
-                          ? 'bg-slate-950 border-cyan-500 shadow-[0_0_10px_rgba(6,182,212,0.2)]'
-                          : 'bg-slate-950/40 border-slate-800/80 hover:border-slate-700'
+                          ? 'bg-brand-forest-soft border-brand-forest/40 shadow-sm'
+                          : 'bg-[#F8F9FA] border-app-border hover:bg-neutral-100'
                       }`}
+                      title={`${day.date}: ${cals} kcal`}
                     >
-                      <div className="h-16 flex flex-col justify-end items-center mb-1.5">
+                      <div className="h-14 flex flex-col justify-end items-center mb-1">
                         <div
-                          className="w-full bg-cyan-500/70 rounded-sm transition-all duration-300"
+                          className="w-full bg-brand-forest rounded-sm transition-all duration-300"
                           style={{ height: `${Math.max(8, height)}%` }}
                         />
                       </div>
-                      <span className="text-[10px] text-slate-400 block">{dayName}</span>
-                      <span className="text-[9px] text-cyan-300 font-bold block">{cals}</span>
+                      <span className="text-[10px] text-neutral-500 font-semibold block">{dayName}</span>
+                      <span className="text-[9px] text-neutral-800 font-bold block tabular-nums">{cals}</span>
                     </div>
                   );
                 })}
@@ -245,7 +260,7 @@ export default function NutritionPage() {
         isOpen={customFoodModalOpen}
         onClose={() => setCustomFoodModalOpen(false)}
         initialQuery={customFoodInitialQuery}
-        onFoodCreated={async (newFood) => {
+        onFoodCreated={async () => {
           await fetchData();
           setActiveMealSlot('breakfast');
           setSearchModalOpen(true);

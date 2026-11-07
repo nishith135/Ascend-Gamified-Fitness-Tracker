@@ -78,47 +78,46 @@ export default function FoodSearchModal({
     }
   };
 
-  const handleQuantityChange = (newQty) => {
-    const q = parseFloat(newQty) || 0;
-    setQuantity(q);
+  const handleQuantityChange = (qty) => {
+    const val = parseFloat(qty) || 0;
+    setQuantity(qty);
     if (selectedPortionId) {
       const p = selectedFood.portions.find((item) => String(item.id) === String(selectedPortionId));
       if (p) {
-        setGrams(Math.round(p.gram_weight * q));
+        setGrams(Math.round(p.gram_weight * val));
       }
     }
   };
 
-  const handleGramsChange = (newGrams) => {
-    setGrams(newGrams);
-    setSelectedPortionId(''); // Manual gram override
+  const handleGramsChange = (val) => {
+    setGrams(val);
+    setSelectedPortionId('');
   };
 
   const handleLogFood = async () => {
-    if (!selectedFood) return;
+    const parsedGrams = parseFloat(grams);
+    if (!parsedGrams || parsedGrams <= 0) {
+      setError('Please provide a valid weight in grams');
+      return;
+    }
 
     try {
       setSubmitting(true);
       setError('');
 
-      const payload = {
+      await api.logFoodEntry({
         food_id: selectedFood.id,
         meal: meal,
-        amount_method: isEstimated ? 'estimated' : (selectedPortionId ? 'portion' : 'weighed'),
-      };
+        grams: parsedGrams,
+        portion_id: selectedPortionId || null,
+        quantity: selectedPortionId ? (parseFloat(quantity) || 1) : null,
+        is_approximate: isEstimated,
+      });
 
-      if (selectedPortionId) {
-        payload.portion_id = selectedPortionId;
-        payload.quantity = quantity;
-      } else {
-        payload.grams = parseFloat(grams) || 100;
-      }
-
-      await api.createFoodEntry(payload);
       if (onEntryLogged) onEntryLogged();
       onClose();
     } catch (err) {
-      setError(err.message || (err.data && JSON.stringify(err.data)) || 'Failed to log food');
+      setError(err.message || 'Failed to log food entry');
     } finally {
       setSubmitting(false);
     }
@@ -127,77 +126,78 @@ export default function FoodSearchModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-      <div className="relative w-full max-w-2xl bg-slate-900 border border-cyan-500/40 rounded-xl shadow-[0_0_25px_rgba(6,182,212,0.15)] flex flex-col max-h-[90vh] overflow-hidden text-slate-100">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-neutral-900/60 backdrop-blur-sm animate-fade-in">
+      <div className="relative w-full max-w-[420px] bg-white rounded-2xl shadow-2xl border border-app-border flex flex-col max-h-[90dvh] overflow-hidden text-neutral-800">
         
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-950/60">
-          <div className="flex items-center gap-3">
-            <span className="text-cyan-400 font-mono text-sm tracking-widest uppercase">
-              [ SYSTEM DATABASE ]
+        <div className="flex items-center justify-between px-4 py-3.5 border-b border-app-border bg-[#F8F9FA]">
+          <div>
+            <span className="text-[10px] font-semibold tracking-wider text-neutral-500 uppercase block">
+              Nutrition Library
             </span>
-            <h2 className="text-lg font-bold text-white tracking-wide">
-              Locate Provision
+            <h2 className="text-base font-bold text-neutral-900 tracking-tight">
+              Search Food Items
             </h2>
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-neutral-400 hover:text-neutral-700 hover:bg-neutral-200/50 transition-colors"
+            aria-label="Close food search"
           >
             ✕
           </button>
         </div>
 
         {/* Search Bar */}
-        <div className="p-6 border-b border-slate-800 bg-slate-900/50">
-          <form onSubmit={handleSearch} className="flex gap-3">
+        <div className="p-4 border-b border-app-border bg-white">
+          <form onSubmit={handleSearch} className="flex gap-2">
             <div className="relative flex-1">
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search food by name (e.g. chicken breast, bannana, whey)..."
-                className="w-full px-4 py-2.5 bg-slate-950 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-colors text-sm"
+                placeholder="Search food (e.g. chicken, oats, whey)..."
+                className="w-full px-3 py-2 bg-[#F8F9FA] border border-app-border rounded-xl text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-brand-forest focus:ring-1 focus:ring-brand-forest transition-colors text-xs"
                 autoFocus
               />
             </div>
             <button
               type="submit"
               disabled={searching || !query.trim()}
-              className="px-5 py-2.5 bg-cyan-600 hover:bg-cyan-500 disabled:bg-slate-800 disabled:text-slate-600 text-white font-semibold rounded-lg transition-colors text-sm flex items-center gap-2 shadow-lg shadow-cyan-900/20"
+              className="px-3.5 py-2 bg-brand-forest hover:bg-brand-forest-dark disabled:bg-neutral-100 disabled:text-neutral-400 text-white font-semibold rounded-xl transition-colors text-xs flex items-center gap-1 shadow-sm"
             >
-              {searching ? 'Scanning...' : 'Search'}
+              {searching ? 'Searching...' : 'Search'}
             </button>
           </form>
 
           {error && (
-            <p className="mt-2 text-xs text-rose-400 font-mono">{error}</p>
+            <p className="mt-2 text-xs text-rose-600 font-medium">{error}</p>
           )}
         </div>
 
         {/* Content Area */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-4">
+        <div className="flex-1 overflow-y-auto p-4 space-y-3">
           {/* Results list */}
           {!selectedFood && (
             <div>
               {searching && (
-                <div className="text-center py-12 text-slate-400 text-sm animate-pulse">
-                  Scanning nutritional registry...
+                <div className="text-center py-10 text-neutral-400 text-xs animate-pulse">
+                  Searching nutritional registry...
                 </div>
               )}
 
               {!searching && hasSearched && results.length === 0 && (
-                <div className="text-center py-10 px-4 bg-slate-950/40 rounded-xl border border-slate-800/80">
-                  <p className="text-slate-300 font-medium mb-1">No items found matching "{query}"</p>
-                  <p className="text-xs text-slate-500 mb-4">
-                    The item was anonymously registered as missing to guide future updates.
+                <div className="text-center py-8 px-4 bg-[#F8F9FA] rounded-xl border border-app-border">
+                  <p className="text-neutral-800 font-semibold text-xs mb-1">No items found matching "{query}"</p>
+                  <p className="text-[11px] text-neutral-500 mb-3">
+                    You can register this food as a custom item in your library.
                   </p>
                   <button
                     onClick={() => {
                       onClose();
                       if (onOpenCustomFood) onOpenCustomFood(query);
                     }}
-                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg shadow-md transition-colors"
+                    className="px-3.5 py-2 bg-brand-forest hover:bg-brand-forest-dark text-white text-xs font-semibold rounded-xl shadow-sm transition-colors"
                   >
                     + Register Custom Food
                   </button>
@@ -206,31 +206,31 @@ export default function FoodSearchModal({
 
               {!searching && results.length > 0 && (
                 <div className="space-y-2">
-                  <div className="text-xs text-slate-400 uppercase font-mono tracking-wider mb-2">
+                  <div className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider mb-1">
                     Found {results.length} Matches:
                   </div>
                   {results.map((food) => (
                     <div
                       key={food.id}
                       onClick={() => handleSelectFood(food)}
-                      className="p-3 bg-slate-950/60 hover:bg-cyan-950/30 border border-slate-800 hover:border-cyan-500/40 rounded-lg cursor-pointer transition-all flex items-center justify-between"
+                      className="p-3 bg-[#F8F9FA] hover:bg-neutral-100/80 border border-app-border rounded-xl cursor-pointer transition-all flex items-center justify-between"
                     >
-                      <div className="flex-1 min-w-0 pr-4">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-slate-200 text-sm truncate">
+                      <div className="flex-1 min-w-0 pr-3">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-semibold text-neutral-900 text-xs truncate">
                             {food.name}
                           </span>
                           {food.is_custom && (
-                            <span className="px-1.5 py-0.5 text-[10px] font-mono bg-indigo-950 text-indigo-400 border border-indigo-700/50 rounded">
-                              USER
+                            <span className="px-1.5 py-0.2 text-[9px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80 rounded">
+                              CUSTOM
                             </span>
                           )}
                         </div>
-                        <div className="text-xs text-slate-400 mt-0.5">
-                          {food.calories_kcal != null ? `${food.calories_kcal} kcal` : 'Cals ?'} | P: {food.protein_g ?? '?'}g | C: {food.carbs_g ?? '?'}g | F: {food.fat_g ?? '?'}g <span className="text-slate-500 text-[10px]">(per 100g)</span>
+                        <div className="text-[11px] text-neutral-500 mt-0.5 tabular-nums">
+                          {food.calories_kcal != null ? `${food.calories_kcal} kcal` : 'Cals ?'} · P: {food.protein_g ?? '?'}g · C: {food.carbs_g ?? '?'}g · F: {food.fat_g ?? '?'}g <span className="text-neutral-400 text-[10px]">(per 100g)</span>
                         </div>
                       </div>
-                      <span className="text-xs text-cyan-400 font-semibold shrink-0">
+                      <span className="text-xs text-brand-forest font-semibold shrink-0">
                         Select →
                       </span>
                     </div>
@@ -242,22 +242,22 @@ export default function FoodSearchModal({
 
           {/* Food selected: Log configuration */}
           {selectedFood && (
-            <div className="space-y-5 animate-fade-in">
-              <div className="p-4 bg-slate-950 rounded-xl border border-cyan-500/30 flex justify-between items-start">
-                <div>
-                  <span className="text-xs font-mono text-cyan-400 uppercase tracking-wider">
-                    Target Food Selected
+            <div className="space-y-3.5 animate-fade-in">
+              <div className="p-3.5 bg-[#F8F9FA] rounded-xl border border-app-border flex justify-between items-start">
+                <div className="pr-2">
+                  <span className="text-[10px] font-semibold text-brand-forest uppercase tracking-wider block">
+                    Selected Food
                   </span>
-                  <h3 className="text-base font-bold text-white mt-0.5">
+                  <h3 className="text-sm font-bold text-neutral-900 mt-0.5">
                     {selectedFood.name}
                   </h3>
-                  <p className="text-xs text-slate-400 mt-1">
-                    Base: {selectedFood.calories_kcal ?? '?'} kcal | P: {selectedFood.protein_g ?? '?'}g | C: {selectedFood.carbs_g ?? '?'}g | F: {selectedFood.fat_g ?? '?'}g (per 100g)
+                  <p className="text-[11px] text-neutral-500 mt-0.5 tabular-nums">
+                    Base: {selectedFood.calories_kcal ?? '?'} kcal · P: {selectedFood.protein_g ?? '?'}g · C: {selectedFood.carbs_g ?? '?'}g · F: {selectedFood.fat_g ?? '?'}g (per 100g)
                   </p>
                 </div>
                 <button
                   onClick={() => setSelectedFood(null)}
-                  className="text-xs text-slate-400 hover:text-white px-2 py-1 bg-slate-800 rounded transition-colors"
+                  className="text-xs text-neutral-500 hover:text-neutral-900 px-2 py-1 bg-white border border-app-border rounded-lg transition-colors shrink-0"
                 >
                   Change
                 </button>
@@ -265,19 +265,19 @@ export default function FoodSearchModal({
 
               {/* Meal Category */}
               <div>
-                <label className="block text-xs font-mono text-slate-400 uppercase mb-1.5">
+                <label className="block text-[10px] font-semibold text-neutral-500 uppercase tracking-wider mb-1.5">
                   Meal Slot
                 </label>
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-4 gap-1.5">
                   {['breakfast', 'lunch', 'dinner', 'snack'].map((m) => (
                     <button
                       key={m}
                       type="button"
                       onClick={() => setMeal(m)}
-                      className={`py-2 text-xs font-semibold rounded-lg capitalize border transition-all ${
+                      className={`py-1.5 text-xs font-semibold rounded-lg capitalize border transition-all ${
                         meal === m
-                          ? 'bg-cyan-950 border-cyan-400 text-cyan-300 shadow-[0_0_10px_rgba(6,182,212,0.2)]'
-                          : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                          ? 'bg-brand-forest border-brand-forest text-white shadow-sm'
+                          : 'bg-[#F8F9FA] border-app-border text-neutral-600 hover:bg-neutral-100'
                       }`}
                     >
                       {m}
@@ -287,12 +287,12 @@ export default function FoodSearchModal({
               </div>
 
               {/* Portions or Grams */}
-              <div className="space-y-3 p-4 bg-slate-950/70 border border-slate-800 rounded-xl">
+              <div className="space-y-3 p-3.5 bg-[#F8F9FA] border border-app-border rounded-xl">
                 <div className="flex justify-between items-center">
-                  <label className="text-xs font-mono text-slate-400 uppercase">
+                  <label className="text-[10px] font-semibold text-neutral-500 uppercase tracking-wider">
                     Portion Sizing
                   </label>
-                  <span className="text-xs text-cyan-400 font-mono">
+                  <span className="text-xs font-semibold text-brand-forest tabular-nums">
                     Total: {grams || 0}g
                   </span>
                 </div>
@@ -303,7 +303,7 @@ export default function FoodSearchModal({
                       <select
                         value={selectedPortionId}
                         onChange={(e) => handlePortionChange(e.target.value)}
-                        className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white text-xs focus:outline-none focus:border-cyan-400"
+                        className="w-full px-2.5 py-1.5 bg-white border border-app-border rounded-lg text-neutral-800 text-xs focus:outline-none focus:border-brand-forest"
                       >
                         {selectedFood.portions.map((p) => (
                           <option key={p.id} value={p.id}>
@@ -320,15 +320,15 @@ export default function FoodSearchModal({
                         value={quantity}
                         onChange={(e) => handleQuantityChange(e.target.value)}
                         placeholder="Qty"
-                        className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white text-xs focus:outline-none focus:border-cyan-400"
+                        className="w-full px-2.5 py-1.5 bg-white border border-app-border rounded-lg text-neutral-800 text-xs focus:outline-none focus:border-brand-forest text-right tabular-nums"
                       />
                     </div>
                   </div>
                 )}
 
-                <div className="pt-2 border-t border-slate-900 flex items-center justify-between gap-4">
-                  <span className="text-xs text-slate-400">Or exact weight:</span>
-                  <div className="flex items-center gap-1.5 w-32">
+                <div className="pt-2 border-t border-neutral-200/60 flex items-center justify-between gap-4">
+                  <span className="text-xs text-neutral-500">Or exact weight:</span>
+                  <div className="flex items-center gap-1.5 w-28">
                     <input
                       type="number"
                       step="1"
@@ -336,43 +336,43 @@ export default function FoodSearchModal({
                       value={grams}
                       onChange={(e) => handleGramsChange(e.target.value)}
                       placeholder="Grams"
-                      className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded text-right text-white text-xs focus:outline-none focus:border-cyan-400 font-mono"
+                      className="w-full px-2 py-1 bg-white border border-app-border rounded-lg text-right text-neutral-800 text-xs focus:outline-none focus:border-brand-forest tabular-nums"
                     />
-                    <span className="text-xs text-slate-500 font-mono">g</span>
+                    <span className="text-xs text-neutral-500 font-medium">g</span>
                   </div>
                 </div>
 
-                {/* Approximate Toggle (US3) */}
-                <div className="pt-2 border-t border-slate-900 flex items-center justify-between">
+                {/* Approximate Toggle */}
+                <div className="pt-2 border-t border-neutral-200/60 flex items-center justify-between">
                   <div>
-                    <span className="text-xs text-amber-300 font-medium">Estimated by eye</span>
-                    <p className="text-[10px] text-slate-500">Flag this entry as an unmeasured approximation</p>
+                    <span className="text-xs text-amber-700 font-semibold block">Estimated by eye</span>
+                    <p className="text-[10px] text-neutral-500">Flag entry as an unmeasured approximation</p>
                   </div>
                   <input
                     type="checkbox"
                     checked={isEstimated}
                     onChange={(e) => setIsEstimated(e.target.checked)}
-                    className="w-4 h-4 rounded bg-slate-900 border-slate-700 text-amber-500 focus:ring-amber-500 cursor-pointer"
+                    className="w-4 h-4 rounded text-brand-forest focus:ring-brand-forest cursor-pointer"
                   />
                 </div>
               </div>
 
               {/* Action buttons */}
-              <div className="flex gap-3 pt-2">
+              <div className="flex gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => setSelectedFood(null)}
-                  className="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-lg text-xs transition-colors"
+                  className="flex-1 py-2 bg-neutral-100 hover:bg-neutral-200 text-neutral-700 font-semibold rounded-xl text-xs transition-colors"
                 >
-                  Back to Results
+                  Back
                 </button>
                 <button
                   type="button"
                   onClick={handleLogFood}
                   disabled={submitting || !grams || parseFloat(grams) <= 0}
-                  className="flex-1 py-2.5 bg-cyan-600 hover:bg-cyan-500 disabled:bg-slate-800 text-white font-bold rounded-lg text-xs shadow-lg shadow-cyan-900/30 transition-all uppercase tracking-wider"
+                  className="flex-1 py-2 bg-brand-forest hover:bg-brand-forest-dark disabled:bg-neutral-200 disabled:text-neutral-400 text-white font-bold rounded-xl text-xs shadow-sm transition-all"
                 >
-                  {submitting ? 'Recording...' : 'Record to Hunter Log'}
+                  {submitting ? 'Recording...' : 'Log Food Entry'}
                 </button>
               </div>
             </div>
@@ -382,4 +382,3 @@ export default function FoodSearchModal({
     </div>
   );
 }
-
