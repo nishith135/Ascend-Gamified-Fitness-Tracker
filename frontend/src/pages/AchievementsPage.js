@@ -2,10 +2,30 @@ import React, { useState, useEffect } from 'react';
 import api from '../services/api';
 
 const RARITY_CONFIG = {
-  common:    { border: 'border-slate-700/60',   bg: 'bg-slate-900/40',   glow: '',                                         text: 'text-slate-400',   ring: 'rgba(148,163,184,0.15)', label: 'Common' },
-  rare:      { border: 'border-blue-600/50',    bg: 'bg-blue-950/40',    glow: 'shadow-[0_0_20px_rgba(59,130,246,0.25)]',  text: 'text-blue-400',    ring: 'rgba(59,130,246,0.2)',   label: 'Rare' },
-  epic:      { border: 'border-violet-600/50',  bg: 'bg-violet-950/40',  glow: 'shadow-[0_0_20px_rgba(139,92,246,0.25)]', text: 'text-violet-400',  ring: 'rgba(139,92,246,0.2)',   label: 'Epic' },
-  legendary: { border: 'border-yellow-500/60',  bg: 'bg-yellow-950/30',  glow: 'shadow-[0_0_25px_rgba(245,158,11,0.35)]', text: 'text-yellow-400',  ring: 'rgba(245,158,11,0.25)',  label: 'Legendary' },
+  common: {
+    border: 'border-[#E9ECEF]',
+    pill: 'bg-neutral-100 text-neutral-600 border-neutral-200',
+    iconBg: 'bg-neutral-100 text-neutral-600',
+    label: 'Common',
+  },
+  rare: {
+    border: 'border-blue-200',
+    pill: 'bg-blue-50 text-blue-700 border-blue-200',
+    iconBg: 'bg-blue-50 text-blue-600',
+    label: 'Rare',
+  },
+  epic: {
+    border: 'border-purple-200',
+    pill: 'bg-purple-50 text-purple-700 border-purple-200',
+    iconBg: 'bg-purple-50 text-purple-600',
+    label: 'Epic',
+  },
+  legendary: {
+    border: 'border-amber-200',
+    pill: 'bg-amber-50 text-amber-800 border-amber-200',
+    iconBg: 'bg-amber-50 text-amber-600',
+    label: 'Legendary',
+  },
 };
 
 const RARITY_ORDER = { legendary: 0, epic: 1, rare: 2, common: 3 };
@@ -16,10 +36,10 @@ export default function AchievementsPage() {
   const [filter, setFilter] = useState('all'); // 'all' | 'unlocked' | 'locked' | rarity
 
   useEffect(() => {
-    api.getAchievements()
-      .then(data => {
+    api
+      .getAchievements()
+      .then((data) => {
         const sorted = [...data].sort((a, b) => {
-          // Unlocked first, then by rarity, then name
           if (a.unlocked !== b.unlocked) return a.unlocked ? -1 : 1;
           return (RARITY_ORDER[a.rarity] ?? 4) - (RARITY_ORDER[b.rarity] ?? 4);
         });
@@ -29,10 +49,10 @@ export default function AchievementsPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const unlocked = achievements.filter(a => a.unlocked).length;
+  const unlocked = achievements.filter((a) => a.unlocked).length;
   const total = achievements.length;
 
-  const displayed = achievements.filter(a => {
+  const displayed = achievements.filter((a) => {
     if (filter === 'unlocked') return a.unlocked;
     if (filter === 'locked') return !a.unlocked;
     if (['common', 'rare', 'epic', 'legendary'].includes(filter)) return a.rarity === filter;
@@ -42,7 +62,7 @@ export default function AchievementsPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
-        <div className="w-8 h-8 border-4 border-monarch-crimson border-t-transparent rounded-full animate-spin"></div>
+        <div className="w-8 h-8 border-4 border-[#1B4D3E] border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
   }
@@ -50,50 +70,53 @@ export default function AchievementsPage() {
   const progressPct = total > 0 ? (unlocked / total) * 100 : 0;
 
   return (
-    <div className="space-y-panel-gap flex flex-col pb-4">
-
-      {/* ── Header ── */}
-      <section className="glass-panel rounded-xl p-4 animate-in">
-        <div className="flex items-center gap-3 mb-4">
-          <span className="material-symbols-outlined text-yellow-400 text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>
-            military_tech
-          </span>
+    <div className="space-y-4 pb-6">
+      {/* ── Collection Header ── */}
+      <section className="app-card p-4">
+        <div className="flex items-center gap-3 mb-3">
+          <div className="w-10 h-10 rounded-xl bg-[#1B4D3E]/10 flex items-center justify-center text-[#1B4D3E]">
+            <span
+              className="material-symbols-outlined text-2xl"
+              style={{ fontVariationSettings: "'FILL' 1" }}
+            >
+              military_tech
+            </span>
+          </div>
           <div>
-            <h2 className="font-category-header text-category-header text-primary">TITLES & ACHIEVEMENTS</h2>
-            <p className="text-xs text-on-surface-variant font-mono">{unlocked} / {total} unlocked</p>
+            <h2 className="text-sm font-bold text-neutral-900 uppercase tracking-wide">
+              Titles & Achievements
+            </h2>
+            <p className="text-xs text-neutral-500 font-mono">
+              {unlocked} / {total} unlocked
+            </p>
           </div>
         </div>
 
         {/* Collection progress bar */}
-        <div className="space-y-1">
-          <div className="h-2 w-full bg-surface-container-high rounded-full overflow-hidden border border-surface-variant">
+        <div className="space-y-1.5">
+          <div className="h-2 w-full bg-[#E9ECEF] rounded-full overflow-hidden">
             <div
-              className="h-full rounded-full"
-              style={{
-                width: `${progressPct}%`,
-                background: 'linear-gradient(90deg, #7c3aed, #fbbf24)',
-                boxShadow: '0 0 8px rgba(251,191,36,0.5)',
-                transition: 'width 1s ease',
-              }}
+              className="h-full rounded-full bg-[#1B4D3E] transition-all duration-700 ease-out"
+              style={{ width: `${progressPct}%` }}
             />
           </div>
-          <div className="flex justify-between text-[10px] font-mono text-on-surface-variant">
-            <span>Collection Progress</span>
-            <span>{Math.round(progressPct)}%</span>
+          <div className="flex justify-between text-[11px] font-mono text-neutral-500">
+            <span>Progress</span>
+            <span className="font-bold text-neutral-900">{Math.round(progressPct)}%</span>
           </div>
         </div>
       </section>
 
-      {/* ── Filter Pills ── */}
-      <div className="flex gap-2 flex-wrap animate-in delay-100">
-        {['all', 'unlocked', 'locked', 'legendary', 'epic', 'rare', 'common'].map(f => (
+      {/* ── Filter Chips ── */}
+      <div className="flex gap-1.5 flex-wrap">
+        {['all', 'unlocked', 'locked', 'legendary', 'epic', 'rare', 'common'].map((f) => (
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={`px-3 py-1 rounded-full text-xs font-mono tracking-wider transition-all border ${
+            className={`px-3 py-1 rounded-full text-xs font-semibold tracking-wider transition-colors border ${
               filter === f
-                ? 'bg-primary/20 border-primary text-primary'
-                : 'border-surface-variant text-on-surface-variant hover:border-primary/30'
+                ? 'bg-[#1B4D3E] text-white border-[#1B4D3E]'
+                : 'bg-white border-[#CED4DA] text-neutral-600 hover:border-neutral-400'
             }`}
           >
             {f.toUpperCase()}
@@ -102,7 +125,7 @@ export default function AchievementsPage() {
       </div>
 
       {/* ── Achievement Grid ── */}
-      <div className="grid grid-cols-2 gap-3 animate-in delay-200">
+      <div className="grid grid-cols-2 gap-3">
         {displayed.map((ach) => {
           const cfg = RARITY_CONFIG[ach.rarity] || RARITY_CONFIG.common;
           const isUnlocked = ach.unlocked;
@@ -111,58 +134,67 @@ export default function AchievementsPage() {
             <div
               key={ach.key}
               className={`
-                relative flex flex-col items-center text-center p-4 rounded-xl border
-                ${cfg.border} ${cfg.bg} ${isUnlocked ? cfg.glow : ''}
-                ${isUnlocked ? '' : 'opacity-40 grayscale'}
-                transition-all duration-300
+                relative flex flex-col items-center text-center p-3.5 rounded-xl border bg-white
+                ${cfg.border}
+                ${isUnlocked ? 'shadow-sm' : 'opacity-40 grayscale'}
+                transition-all duration-200
               `}
             >
-              {/* Rarity pip */}
-              <div className={`absolute top-2 right-2 w-1.5 h-1.5 rounded-full ${isUnlocked ? cfg.text.replace('text-', 'bg-') : 'bg-slate-700'}`}
-                style={{ boxShadow: isUnlocked ? `0 0 6px ${cfg.ring}` : 'none' }} />
-
-              {/* Icon */}
-              <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-3 border ${cfg.border}`}
-                style={{ background: 'rgba(0,0,0,0.4)', boxShadow: isUnlocked ? `0 0 15px ${cfg.ring}` : 'none' }}>
-                <span className={`material-symbols-outlined text-2xl ${isUnlocked ? cfg.text : 'text-slate-600'}`}
-                  style={{ fontVariationSettings: "'FILL' 1" }}>
-                  {ach.icon}
+              {/* Icon Container */}
+              <div
+                className={`w-12 h-12 rounded-xl flex items-center justify-center mb-2.5 ${cfg.iconBg}`}
+              >
+                <span
+                  className="material-symbols-outlined text-2xl"
+                  style={{ fontVariationSettings: "'FILL' 1" }}
+                >
+                  {ach.icon || 'star'}
                 </span>
               </div>
 
               {/* Title */}
-              <div className={`text-xs font-bold leading-tight mb-1 ${isUnlocked ? 'text-white' : 'text-slate-600'}`}>
+              <div
+                className={`text-xs font-bold leading-tight mb-1 line-clamp-1 ${
+                  isUnlocked ? 'text-neutral-900' : 'text-neutral-600'
+                }`}
+              >
                 {ach.title}
               </div>
 
               {/* Description */}
-              <div className="text-[10px] text-on-surface-variant leading-tight mb-2">
+              <div className="text-[10px] text-neutral-500 leading-tight mb-2 line-clamp-2">
                 {ach.description}
               </div>
 
               {/* Rarity label */}
-              <div className={`text-[9px] font-mono tracking-widest uppercase ${isUnlocked ? cfg.text : 'text-slate-700'}`}>
+              <div
+                className={`text-[9px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full border ${cfg.pill}`}
+              >
                 {cfg.label}
               </div>
 
               {/* XP reward */}
               {ach.xp_reward > 0 && (
-                <div className={`text-[9px] font-mono mt-1 ${isUnlocked ? 'text-emerald-400' : 'text-slate-700'}`}>
+                <div
+                  className={`text-[10px] font-mono font-bold mt-1.5 ${
+                    isUnlocked ? 'text-[#1B4D3E]' : 'text-neutral-400'
+                  }`}
+                >
                   +{ach.xp_reward} XP
                 </div>
               )}
 
               {/* Unlocked date */}
               {isUnlocked && ach.unlocked_at && (
-                <div className="text-[9px] text-on-surface-variant/50 mt-1 font-mono">
+                <div className="text-[9px] text-neutral-400 mt-1 font-mono">
                   {new Date(ach.unlocked_at).toLocaleDateString()}
                 </div>
               )}
 
               {/* Lock overlay icon */}
               {!isUnlocked && (
-                <div className="absolute inset-0 flex items-center justify-center rounded-xl">
-                  <span className="material-symbols-outlined text-slate-700 text-3xl">lock</span>
+                <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-white/40">
+                  <span className="material-symbols-outlined text-neutral-400 text-2xl">lock</span>
                 </div>
               )}
             </div>
@@ -171,7 +203,7 @@ export default function AchievementsPage() {
       </div>
 
       {displayed.length === 0 && (
-        <div className="text-center py-12 text-on-surface-variant text-sm italic">
+        <div className="text-center py-12 text-neutral-400 text-xs italic">
           No achievements match this filter.
         </div>
       )}
