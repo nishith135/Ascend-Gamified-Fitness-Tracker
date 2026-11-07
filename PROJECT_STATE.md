@@ -96,59 +96,41 @@ The core nutrition tracking engine has recently been implemented (`specs/001-nut
 - `[Verified: 2026-11-07]` **Search & Custom Food Modals (`FoodSearchModal.js` & `CustomFoodModal.js`):** Refactored into clean mobile sheets with neutral inputs, forest green action buttons, and portion pickers.
 - `[Verified: 2026-11-07]` **7-Day Caloric Trend:** Clean vertical sparkline bars on white card with active day highlighting and tabular calories.
 - `[Verified: 2026-11-07]` **Verification:** Passed frontend production build (`npm run build`, exit code 0, gzipped JS `220.64 kB`, CSS `12.6 kB`) and backend regression suite (`backend/manage.py test nutrition`, 20/20 tests passed). Zero backend or API contract modifications.
+- `[Verified: 2026-11-08]` **Phase 2D Training & History Modernization:**
+  - **Workout Routines (`TemplatesPage.js`):** Renamed "Dungeons" -> "Workout Routines", clean white surface cards with forest green accent border on hover/selection, tag badges, exercise pill previews, start workout trigger, delete confirmation, and modal dialog for routine creation with sets/reps inputs and exercise search.
+  - **Exercise Codex (`ExerciseLibraryPage.js`):** Clean search bar, horizontal scrolling muscle topology chips (All, Chest, Back, Legs, Shoulders, Arms, Core), category & mechanic filter matrix, clean exercise cards with attribute multiplier pills and XP bounty chips, and detail modal dialog.
+  - **Zero ESLint Debt:** Resolved all pre-existing ESLint warnings in `ExerciseLibraryPage.js` (removed unused `useMemo` & unused auth bindings, refactored `activeCardId` initialization to functional state updater). Frontend production build compiles with **0 errors and 0 warnings**.
+  - **Workout History (`HistoryPage.js`):** Replaced "Quest History" with "Workout History", weekly XP volume chart (`Recharts` BarChart) with light grid lines, `#1B4D3E` forest green bars, and consistency map (`react-calendar-heatmap`) with custom 5-step forest green scale (`.color-empty` `#E9ECEF` -> `.color-scale-4` `#1B4D3E`). Clean session detail modal with stat summary wells and grouped set tables.
+  - **Verification:** `npm run build` completed with exit code 0 (`Compiled successfully`, 0 warnings, gzipped JS `219.6 kB`, CSS `11.67 kB`). `python backend/manage.py test nutrition` completed with exit code 0 (20/20 tests passed).
 
 ---
 
 ## 5. Work in Progress (Uncommitted Working Tree State)
 
-`[In Progress]` The following files represent working tree modifications currently unstaged and protected:
-- **Phase 1 Frontend Foundation & Mobile Shell:**
-  - `frontend/public/index.html` (Mobile viewport, ASCEND title, brand metadata)
-  - `frontend/tailwind.config.js` (Light theme color & shadow tokens)
-  - `frontend/src/index.css` (Background framing, safe-area utilities, `.app-card` utility)
-  - `frontend/src/App.js` (Shell integration, public route framing, ShaderBackground deactivation)
-  - `frontend/src/components/layout/AppLayout.js` (Mobile phone shell container with `#F8F9FA` canvas)
-  - `frontend/src/components/layout/TopAppBar.js` (Dynamic route header)
-  - `frontend/src/components/layout/BottomNavBar.js` (Mobile navigation bar)
-- **Phase 2B Dashboard Overview Modernization:**
-  - `frontend/src/pages/DashboardPage.js` (Clean white card presentation, radar, and quests)
-- **Phase 2C Nutrition & Fuel Modernization:**
-  - `frontend/src/pages/NutritionPage.js` (Mobile date navigator, single-column meal slots, 7-day sparkline)
-  - `frontend/src/components/nutrition/DailyTotalsCard.js` (Semantic macro pillars: Purple, Yellow, Coral)
-  - `frontend/src/components/nutrition/WaterReservoirCard.js` (Azure blue hydration tracker)
-  - `frontend/src/components/nutrition/MealSection.js` (Clean meal slot cards with subtotals)
-  - `frontend/src/components/nutrition/FoodEntryRow.js` (Inline gram weight editor and accessible actions)
-  - `frontend/src/components/nutrition/Core10Card.js` (Segmented core goals vs intake caps)
-  - `frontend/src/components/nutrition/FoodSearchModal.js` (Mobile food search dialog and portion sizing)
-  - `frontend/src/components/nutrition/CustomFoodModal.js` (Custom food registration dialog)
-- **Phase 4 Nutrition Backend:**
-  - `backend/ascend/settings.py` (CORS and installed apps updates)
-  - `backend/nutrition/models.py` (Core nutrition models)
-  - `backend/nutrition/serializers.py` (Nutrition serializers)
-  - `backend/nutrition/urls.py` (Nutrition routing)
-  - `backend/nutrition/views.py` (Nutrition view endpoints)
-  - `frontend/src/services/api.js` (Nutrition client methods)
-  - Untracked management commands, migrations, and test files under `backend/nutrition/`
+`[In Progress]` The following files represent working tree modifications for Phase 2D:
+- `frontend/src/index.css` (CalendarHeatmap forest green theme overrides)
+- `frontend/src/pages/TemplatesPage.js` (Workout Routines modernization)
+- `frontend/src/pages/ExerciseLibraryPage.js` (Exercise Codex modernization and ESLint cleanup)
+- `frontend/src/pages/HistoryPage.js` (Workout History, Recharts volume chart, consistency map)
 
 ---
 
 ## 6. Known Issues & Technical Debt
 
-1. `[Verified]` **ESLint Build Warnings (`frontend/src/pages/ExerciseLibraryPage.js`):**
-   - Unused variable `useMemo` on line 1.
-   - Missing hook dependency `activeCardId` in `useEffect` on line 90.
+1. `[Resolved: 2026-11-08]` **ESLint Build Warnings (`frontend/src/pages/ExerciseLibraryPage.js`):**
+   - Cleaned up unused variables and hook dependencies. Production build runs with zero warnings.
 2. `[Verified]` **Business Logic in Serializer:**
    - `WorkoutSessionFinishSerializer.update` handles XP math, streak updates, and achievement evaluation. Needs decoupling into `workouts/services.py` (logged in ADR-004).
 3. `[Verified]` **In-Memory Leaderboard Aggregation:**
    - `social/views.py:LeaderboardView` loops across all users in memory rather than using database-level `annotate(Sum('sessions__xp_earned'))`. Needs optimization when scaling.
 4. `[Verified]` **Remaining Legacy Screen Styling:**
-   - Feature pages (`ExerciseLibraryPage`, `ActiveWorkoutPage`, `TemplatesPage`, `HistoryPage`, `SocialPage`, `CoachPage`, `AchievementsPage`) still reference legacy dark classes and are scheduled for sequential migration.
+   - Feature pages (`ActiveWorkoutPage`, `SocialPage`, `CoachPage`, `AchievementsPage`) still reference legacy dark classes and are scheduled for sequential migration.
 
 ---
 
 ## 7. Pending Architectural & Design Decisions
 
-- `[Verified]` **ADR-003 (Visual Modernization Tokens):** Implemented across Shell, Dashboard, and Nutrition (`#F8F9FA` canvas, `#1B4D3E` forest green, Purple/Yellow/Coral/Azure macro tokens).
+- `[Verified]` **ADR-003 (Visual Modernization Tokens):** Implemented across Shell, Dashboard, Nutrition, Routines, Codex, and History (`#F8F9FA` canvas, `#1B4D3E` forest green, Purple/Yellow/Coral/Azure macro tokens, 5-step heatmap green scale).
 - `[Proposed]` **ADR-004 (Workout Service Layer Extraction):** Approval to extract finish session logic from `WorkoutSessionFinishSerializer` into `workouts/services.py`.
 - `[Blocked]` **UI/UX Skill Ingestion:** Awaiting project owner to provide the custom UI/UX design skill to govern component-level visual implementation.
 
@@ -156,6 +138,6 @@ The core nutrition tracking engine has recently been implemented (`specs/001-nut
 
 ## 8. Current Priorities & Next Steps
 
-1. **Phases 1, 2A, 2B & 2C Complete:** Mobile shell foundation, `DashboardPage` (Overview), and `NutritionPage` (Nutrition & Fuel) modernized and verified.
-2. **Next Step — Phase 2D Planning:** Plan the modernization of `TemplatesPage.js` (Routines), `ExerciseLibraryPage.js` (Exercise Codex), and `HistoryPage.js` (History & Activity).
+1. **Phases 1, 2A, 2B, 2C & 2D Complete:** Mobile shell foundation, `DashboardPage` (Overview), `NutritionPage` (Nutrition & Fuel), `TemplatesPage` (Routines), `ExerciseLibraryPage` (Codex), and `HistoryPage` (History) modernized, ESLint clean, and build verified.
+2. **Next Step — Phase 2E Planning & Approval:** Plan the modernization of `ActiveWorkoutPage.js` (active session tracking, set logging, resting timer, exercise progress).
 3. **Continuous Verification:** Maintain zero regressions on existing backend test suites and frontend production builds.

@@ -2,15 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ── Calendar heatmap base + Solo Leveling theme overrides ── */
+/* ── Calendar heatmap base + ASCEND Forest Green theme overrides ── */
 @import 'react-calendar-heatmap/dist/styles.css';
 
-.react-calendar-heatmap .color-empty { fill: rgba(255,255,255,0.06); }
-.react-calendar-heatmap .color-scale-1 { fill: rgba(225,29,72,0.25); }
-.react-calendar-heatmap .color-scale-2 { fill: rgba(225,29,72,0.50); }
-.react-calendar-heatmap .color-scale-3 { fill: rgba(225,29,72,0.75); }
-.react-calendar-heatmap .color-scale-4 { fill: rgba(225,29,72,1.00); filter: drop-shadow(0 0 4px rgba(225,29,72,0.7)); }
-.react-calendar-heatmap rect:hover { stroke: #e11d48; stroke-width: 1px; }
+.react-calendar-heatmap .color-empty { fill: #E9ECEF; }
+.react-calendar-heatmap .color-scale-1 { fill: #C6E2D5; }
+.react-calendar-heatmap .color-scale-2 { fill: #74B398; }
+.react-calendar-heatmap .color-scale-3 { fill: #2D735C; }
+.react-calendar-heatmap .color-scale-4 { fill: #1B4D3E; }
+.react-calendar-heatmap rect:hover { stroke: #13382D; stroke-width: 1px; }
 
 @layer base {
   body {

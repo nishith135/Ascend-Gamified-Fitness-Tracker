@@ -63,7 +63,7 @@ export default function TemplatesPage() {
     setCreating(true);
     try {
       await api.createTemplate({
-        name: newName,
+        name: newName.trim(),
         template_exercises: selectedExercises.map((ex, idx) => ({
           exercise: ex.exercise,
           target_sets: ex.target_sets,
@@ -83,7 +83,7 @@ export default function TemplatesPage() {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this dungeon template?')) return;
+    if (!window.confirm('Delete this workout routine?')) return;
     try {
       await api.deleteTemplate(id);
       setTemplates(templates.filter((t) => t.id !== id));
@@ -105,51 +105,76 @@ export default function TemplatesPage() {
   };
 
   return (
-    <div className="space-y-panel-gap">
-      <div className="flex justify-between items-center mb-4">
-        <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-primary-container">bolt</span>
-          <h1 className="font-label-system text-label-system text-primary-container tracking-widest uppercase">Dungeons</h1>
+    <div className="space-y-4 pb-6 text-neutral-800">
+      {/* ── Top Header Card ── */}
+      <section className="app-card p-3.5 flex justify-between items-center">
+        <div>
+          <span className="text-[10px] font-semibold tracking-wider text-neutral-500 uppercase block">
+            Saved Routines
+          </span>
+          <h1 className="text-base font-bold text-neutral-900 tracking-tight">
+            Workout Routines
+          </h1>
         </div>
-        <button 
-          className="monarch-btn px-4 py-2 rounded text-[10px] font-label-system uppercase tracking-widest flex items-center gap-1"
+        <button
+          className="px-3.5 py-2 bg-brand-forest hover:bg-brand-forest-dark text-white rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 shadow-sm active:scale-95"
           onClick={openCreateModal}
         >
-          <span className="material-symbols-outlined text-sm">add</span> Create
+          <span className="material-symbols-outlined text-[16px]">add</span>
+          Create
         </button>
-      </div>
+      </section>
 
+      {/* ── Content ── */}
       {loading ? (
-        <div className="flex items-center justify-center py-10">
-          <div className="w-8 h-8 border-4 border-monarch-crimson border-t-transparent rounded-full animate-spin"></div>
+        <div className="flex items-center justify-center py-12">
+          <div className="w-8 h-8 border-3 border-brand-forest border-t-transparent rounded-full animate-spin"></div>
         </div>
       ) : templates.length === 0 ? (
-        <div className="glass-panel p-8 rounded-xl text-center opacity-70 border-dashed border-2">
-          <span className="material-symbols-outlined text-4xl mb-2">description</span>
-          <div className="font-label-system text-[10px] uppercase tracking-widest text-on-surface-variant">No dungeon templates yet</div>
+        <div className="app-card p-8 rounded-2xl text-center border-dashed border-2 border-app-border space-y-2">
+          <span className="material-symbols-outlined text-3xl text-neutral-400">description</span>
+          <p className="text-xs font-semibold text-neutral-700">No workout routines created yet</p>
+          <p className="text-[11px] text-neutral-500">
+            Create reusable templates to quickly launch your training sessions.
+          </p>
+          <button
+            onClick={openCreateModal}
+            className="mt-2 inline-flex items-center gap-1 px-3 py-1.5 bg-brand-forest-soft hover:bg-brand-forest/15 text-brand-forest rounded-lg text-xs font-semibold transition-colors"
+          >
+            + Create First Routine
+          </button>
         </div>
       ) : (
-        <div className="space-y-3">
-          {templates.map((template, idx) => (
-            <div key={template.id} className={`glass-panel p-4 rounded-xl flex justify-between items-center animate-in delay-${(idx % 4) * 100}`}>
-              <div>
-                <div className="font-body-main font-semibold text-primary">{template.name}</div>
-                <div className="text-[10px] text-on-surface-variant mt-1 font-label-system tracking-wider uppercase">
-                  {template.exercise_count} Exercises
+        <div className="space-y-2.5">
+          {templates.map((template) => (
+            <div
+              key={template.id}
+              className="app-card p-3.5 flex justify-between items-center hover:border-brand-forest/30 transition-colors"
+            >
+              <div className="min-w-0 pr-3">
+                <div className="font-bold text-neutral-900 text-sm truncate">
+                  {template.name}
+                </div>
+                <div className="text-[11px] text-neutral-500 mt-0.5 font-medium tabular-nums">
+                  {template.exercise_count || template.template_exercises?.length || 0} exercises
                 </div>
               </div>
-              <div className="flex gap-2">
-                <button 
-                  className="bg-primary-container/20 text-primary-container hover:bg-primary hover:text-background p-2 rounded transition-colors"
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  className="w-9 h-9 rounded-xl bg-brand-forest-soft hover:bg-brand-forest/15 text-brand-forest flex items-center justify-center transition-colors active:scale-95"
                   onClick={() => startFromTemplate(template)}
+                  title="Start Workout"
+                  aria-label={`Start workout for ${template.name}`}
                 >
-                  <span className="material-symbols-outlined text-sm">play_arrow</span>
+                  <span className="material-symbols-outlined text-[18px]">play_arrow</span>
                 </button>
-                <button 
-                  className="bg-surface-container border border-surface-variant text-on-surface-variant hover:text-error hover:border-error/50 p-2 rounded transition-colors"
+                <button
+                  className="w-9 h-9 rounded-xl text-neutral-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors active:scale-95"
                   onClick={() => handleDelete(template.id)}
+                  title="Delete Routine"
+                  aria-label={`Delete ${template.name}`}
                 >
-                  <span className="material-symbols-outlined text-sm">delete</span>
+                  <span className="material-symbols-outlined text-[18px]">delete</span>
                 </button>
               </div>
             </div>
@@ -157,20 +182,42 @@ export default function TemplatesPage() {
         </div>
       )}
 
-      {/* Create Modal */}
+      {/* ── Create Routine Modal ── */}
       {showCreate && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setShowCreate(false)}>
-          <div className="glass-panel w-full max-w-md max-h-[90vh] flex flex-col rounded-xl overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="p-4 border-b border-primary-container/20">
-              <h3 className="font-label-system text-primary tracking-widest uppercase">Create Dungeon Template</h3>
-            </div>
-            
-            <div className="overflow-y-auto flex-1 p-4 space-y-4">
+        <div
+          className="fixed inset-0 z-50 bg-neutral-900/60 backdrop-blur-sm flex items-center justify-center p-3 animate-fade-in"
+          onClick={() => setShowCreate(false)}
+        >
+          <div
+            className="relative w-full max-w-[420px] max-h-[90dvh] flex flex-col bg-white rounded-2xl shadow-2xl border border-app-border overflow-hidden text-neutral-800"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-3.5 border-b border-app-border bg-[#F8F9FA] flex justify-between items-center">
               <div>
-                <label className="font-label-system text-[10px] text-on-surface-variant uppercase mb-1 block">Template Name</label>
+                <span className="text-[10px] font-semibold tracking-wider text-neutral-500 uppercase block">
+                  New Template
+                </span>
+                <h3 className="text-base font-bold text-neutral-900 tracking-tight">
+                  Create Workout Routine
+                </h3>
+              </div>
+              <button
+                onClick={() => setShowCreate(false)}
+                className="w-8 h-8 rounded-full flex items-center justify-center text-neutral-400 hover:text-neutral-700 hover:bg-neutral-200/50 transition-colors"
+                aria-label="Close modal"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="overflow-y-auto flex-1 p-4 space-y-3.5 text-xs">
+              <div>
+                <label className="block text-[10px] font-semibold text-neutral-600 uppercase tracking-wider mb-1">
+                  Routine Name *
+                </label>
                 <input
-                  className="hud-input w-full rounded p-3 font-body-main text-sm text-primary-fixed"
-                  placeholder="e.g. S-Rank Strength Trial"
+                  className="w-full px-3 py-2 bg-[#F8F9FA] border border-app-border rounded-xl text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-brand-forest focus:ring-1 focus:ring-brand-forest text-xs"
+                  placeholder="e.g. Upper Body Strength"
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   autoFocus
@@ -179,26 +226,44 @@ export default function TemplatesPage() {
 
               {selectedExercises.length > 0 && (
                 <div>
-                  <label className="font-label-system text-[10px] text-on-surface-variant uppercase mb-2 block">Selected Exercises</label>
-                  <div className="space-y-2">
+                  <label className="block text-[10px] font-semibold text-neutral-600 uppercase tracking-wider mb-1.5">
+                    Selected Exercises ({selectedExercises.length})
+                  </label>
+                  <div className="space-y-1.5">
                     {selectedExercises.map((ex, idx) => (
-                      <div key={idx} className="bg-surface-container/50 p-2 rounded border border-surface-variant flex items-center gap-2">
-                        <span className="font-body-main text-xs text-primary flex-1 truncate">{ex.name}</span>
-                        <input
-                          className="hud-input w-12 rounded p-1 text-center text-xs"
-                          type="number"
-                          value={ex.target_sets}
-                          onChange={(e) => updateExercise(idx, 'target_sets', e.target.value)}
-                        />
-                        <span className="text-[10px] text-on-surface-variant">x</span>
-                        <input
-                          className="hud-input w-12 rounded p-1 text-center text-xs"
-                          type="number"
-                          value={ex.target_reps}
-                          onChange={(e) => updateExercise(idx, 'target_reps', e.target.value)}
-                        />
-                        <button className="text-on-surface-variant hover:text-error transition-colors" onClick={() => removeExercise(idx)}>
-                          <span className="material-symbols-outlined text-[16px]">close</span>
+                      <div
+                        key={idx}
+                        className="bg-[#F8F9FA] p-2.5 rounded-xl border border-app-border flex items-center gap-2"
+                      >
+                        <span className="font-semibold text-xs text-neutral-900 flex-1 truncate">
+                          {ex.name}
+                        </span>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <input
+                            className="w-12 px-1 py-0.5 bg-white border border-app-border rounded text-center text-xs tabular-nums focus:outline-none focus:border-brand-forest"
+                            type="number"
+                            min="1"
+                            value={ex.target_sets}
+                            onChange={(e) => updateExercise(idx, 'target_sets', e.target.value)}
+                            title="Target Sets"
+                          />
+                          <span className="text-[10px] text-neutral-400 font-medium">sets ×</span>
+                          <input
+                            className="w-12 px-1 py-0.5 bg-white border border-app-border rounded text-center text-xs tabular-nums focus:outline-none focus:border-brand-forest"
+                            type="number"
+                            min="1"
+                            value={ex.target_reps}
+                            onChange={(e) => updateExercise(idx, 'target_reps', e.target.value)}
+                            title="Target Reps"
+                          />
+                          <span className="text-[10px] text-neutral-400 font-medium">reps</span>
+                        </div>
+                        <button
+                          className="w-6 h-6 flex items-center justify-center text-neutral-400 hover:text-rose-600 transition-colors"
+                          onClick={() => removeExercise(idx)}
+                          aria-label={`Remove ${ex.name}`}
+                        >
+                          ✕
                         </button>
                       </div>
                     ))}
@@ -207,19 +272,28 @@ export default function TemplatesPage() {
               )}
 
               <div>
-                <label className="font-label-system text-[10px] text-on-surface-variant uppercase mb-2 block">Available Exercises</label>
-                <div className="max-h-48 overflow-y-auto border border-surface-variant rounded bg-surface-container-lowest/50">
+                <label className="block text-[10px] font-semibold text-neutral-600 uppercase tracking-wider mb-1.5">
+                  Add Exercises
+                </label>
+                <div className="max-h-44 overflow-y-auto border border-app-border rounded-xl bg-[#F8F9FA] divide-y divide-app-border">
                   {exercises.map((ex) => {
                     const isSelected = selectedExercises.find((s) => s.exercise === ex.id);
                     return (
                       <div
                         key={ex.id}
-                        onClick={() => addExercise(ex)}
-                        className={`p-2 border-b border-surface-variant/50 text-xs transition-colors ${
-                          isSelected ? 'text-on-surface-variant opacity-50' : 'text-on-surface cursor-pointer hover:bg-primary-container/10'
+                        onClick={() => !isSelected && addExercise(ex)}
+                        className={`p-2.5 text-xs transition-colors flex items-center justify-between ${
+                          isSelected
+                            ? 'text-neutral-400 bg-neutral-100/50 cursor-default'
+                            : 'text-neutral-900 cursor-pointer hover:bg-white'
                         }`}
                       >
-                        {ex.name}
+                        <span className="truncate pr-2 font-medium">{ex.name}</span>
+                        {isSelected ? (
+                          <span className="text-[10px] text-neutral-400 font-medium">Added</span>
+                        ) : (
+                          <span className="text-xs text-brand-forest font-semibold">+ Add</span>
+                        )}
                       </div>
                     );
                   })}
@@ -227,19 +301,19 @@ export default function TemplatesPage() {
               </div>
             </div>
 
-            <div className="p-4 border-t border-primary-container/20 flex gap-2">
-              <button 
-                className="flex-1 bg-surface-container text-on-surface hover:bg-surface-variant font-label-system text-[10px] uppercase tracking-wider py-3 rounded transition-colors"
+            <div className="p-3.5 border-t border-app-border flex gap-2">
+              <button
+                className="flex-1 py-2.5 bg-neutral-100 hover:bg-neutral-200 text-neutral-700 font-semibold rounded-xl text-xs transition-colors"
                 onClick={() => setShowCreate(false)}
               >
                 Cancel
               </button>
-              <button 
-                className="flex-1 monarch-btn font-label-system text-[10px] uppercase tracking-wider py-3 rounded disabled:opacity-50"
+              <button
+                className="flex-1 py-2.5 bg-brand-forest hover:bg-brand-forest-dark disabled:bg-neutral-200 disabled:text-neutral-400 text-white font-bold rounded-xl text-xs shadow-sm transition-all"
                 onClick={handleCreate}
                 disabled={creating || !newName.trim() || selectedExercises.length === 0}
               >
-                {creating ? 'Creating...' : 'Create Template'}
+                {creating ? 'Creating...' : 'Save Routine'}
               </button>
             </div>
           </div>
