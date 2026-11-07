@@ -102,16 +102,18 @@ The core nutrition tracking engine has recently been implemented (`specs/001-nut
   - **Zero ESLint Debt:** Resolved all pre-existing ESLint warnings in `ExerciseLibraryPage.js` (removed unused `useMemo` & unused auth bindings, refactored `activeCardId` initialization to functional state updater). Frontend production build compiles with **0 errors and 0 warnings**.
   - **Workout History (`HistoryPage.js`):** Replaced "Quest History" with "Workout History", weekly XP volume chart (`Recharts` BarChart) with light grid lines, `#1B4D3E` forest green bars, and consistency map (`react-calendar-heatmap`) with custom 5-step forest green scale (`.color-empty` `#E9ECEF` -> `.color-scale-4` `#1B4D3E`). Clean session detail modal with stat summary wells and grouped set tables.
   - **Verification:** `npm run build` completed with exit code 0 (`Compiled successfully`, 0 warnings, gzipped JS `219.6 kB`, CSS `11.67 kB`). `python backend/manage.py test nutrition` completed with exit code 0 (20/20 tests passed).
+- `[Verified: 2026-11-08]` **Phase 2E Active Workout Tracking Modernization:**
+  - **Active Session Logger (`ActiveWorkoutPage.js`):** Sticky header with elapsed time timer in clean tabular font (`font-mono`), active exercise selector with live search filter over exercise codex, inline set logger (Set number, reps, kg, checkmark action, delete action), "+ Add Set" row generator, and 90s countdown rest timer with dismiss dialog.
+  - **AI Quick-Log:** Clean modal sheet with natural language parsing, preset quick chips, error alerts, and direct integration with `api.parseWorkout`.
+  - **Workout Complete Summary:** Modernized post-workout view with congratulatory trophy badge, duration, XP earned, total sets logged summary cards, and return-to-dashboard CTA.
+  - **Verification:** `npm run build` completed with exit code 0 (`Compiled successfully`, 0 warnings, gzipped JS `219.74 kB`, CSS `11.63 kB`). `backend/venv/Scripts/python.exe backend/manage.py test nutrition` completed with exit code 0 (20/20 tests passed).
 
 ---
 
 ## 5. Work in Progress (Uncommitted Working Tree State)
 
-`[In Progress]` The following files represent working tree modifications for Phase 2D:
-- `frontend/src/index.css` (CalendarHeatmap forest green theme overrides)
-- `frontend/src/pages/TemplatesPage.js` (Workout Routines modernization)
-- `frontend/src/pages/ExerciseLibraryPage.js` (Exercise Codex modernization and ESLint cleanup)
-- `frontend/src/pages/HistoryPage.js` (Workout History, Recharts volume chart, consistency map)
+`[In Progress]` The following files represent working tree modifications for Phase 2E:
+- `frontend/src/pages/ActiveWorkoutPage.js` (Active workout tracking logger and AI quick-log sheet)
 
 ---
 
@@ -124,13 +126,13 @@ The core nutrition tracking engine has recently been implemented (`specs/001-nut
 3. `[Verified]` **In-Memory Leaderboard Aggregation:**
    - `social/views.py:LeaderboardView` loops across all users in memory rather than using database-level `annotate(Sum('sessions__xp_earned'))`. Needs optimization when scaling.
 4. `[Verified]` **Remaining Legacy Screen Styling:**
-   - Feature pages (`ActiveWorkoutPage`, `SocialPage`, `CoachPage`, `AchievementsPage`) still reference legacy dark classes and are scheduled for sequential migration.
+   - Feature pages (`SocialPage`, `CoachPage`, `AchievementsPage`) still reference legacy dark classes and are scheduled for sequential migration.
 
 ---
 
 ## 7. Pending Architectural & Design Decisions
 
-- `[Verified]` **ADR-003 (Visual Modernization Tokens):** Implemented across Shell, Dashboard, Nutrition, Routines, Codex, and History (`#F8F9FA` canvas, `#1B4D3E` forest green, Purple/Yellow/Coral/Azure macro tokens, 5-step heatmap green scale).
+- `[Verified]` **ADR-003 (Visual Modernization Tokens):** Implemented across Shell, Dashboard, Nutrition, Routines, Codex, History, and Active Workout (`#F8F9FA` canvas, `#1B4D3E` forest green, Purple/Yellow/Coral/Azure macro tokens, 5-step heatmap green scale).
 - `[Proposed]` **ADR-004 (Workout Service Layer Extraction):** Approval to extract finish session logic from `WorkoutSessionFinishSerializer` into `workouts/services.py`.
 - `[Blocked]` **UI/UX Skill Ingestion:** Awaiting project owner to provide the custom UI/UX design skill to govern component-level visual implementation.
 
@@ -138,6 +140,6 @@ The core nutrition tracking engine has recently been implemented (`specs/001-nut
 
 ## 8. Current Priorities & Next Steps
 
-1. **Phases 1, 2A, 2B, 2C & 2D Complete:** Mobile shell foundation, `DashboardPage` (Overview), `NutritionPage` (Nutrition & Fuel), `TemplatesPage` (Routines), `ExerciseLibraryPage` (Codex), and `HistoryPage` (History) modernized, ESLint clean, and build verified.
-2. **Next Step — Phase 2E Planning & Approval:** Plan the modernization of `ActiveWorkoutPage.js` (active session tracking, set logging, resting timer, exercise progress).
+1. **Phases 1, 2A, 2B, 2C, 2D & 2E Complete:** Mobile shell foundation, `DashboardPage` (Overview), `NutritionPage` (Nutrition & Fuel), `TemplatesPage` (Routines), `ExerciseLibraryPage` (Codex), `HistoryPage` (History), and `ActiveWorkoutPage` (Active Workout) modernized, ESLint clean, and build verified.
+2. **Next Step — Phase 2F Planning & Approval:** Plan the modernization of `AchievementsPage.js` (Achievements & Milestones) and `SocialPage.js` (Community & Leaderboard).
 3. **Continuous Verification:** Maintain zero regressions on existing backend test suites and frontend production builds.

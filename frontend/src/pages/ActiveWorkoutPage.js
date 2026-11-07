@@ -13,6 +13,7 @@ export default function ActiveWorkoutPage() {
   const [loading, setLoading] = useState(true);
   const [elapsed, setElapsed] = useState(0);
   const [showExercisePicker, setShowExercisePicker] = useState(false);
+  const [pickerSearch, setPickerSearch] = useState('');
   const [allExercises, setAllExercises] = useState([]);
   const [finishing, setFinishing] = useState(false);
   const [finished, setFinished] = useState(false);
@@ -100,6 +101,7 @@ export default function ActiveWorkoutPage() {
 
   const handleAddExercise = (exercise) => {
     setShowExercisePicker(false);
+    setPickerSearch('');
     if (workoutExercises.find((e) => e.exerciseId === exercise.id)) return;
     setWorkoutExercises([
       ...workoutExercises,
@@ -141,7 +143,7 @@ export default function ActiveWorkoutPage() {
   const logSet = async (exerciseIndex, setIndex) => {
     const ex = workoutExercises[exerciseIndex];
     const pending = ex.pendingSets[setIndex];
-    const reps = parseInt(pending.reps) || 0;
+    const reps = parseInt(pending.reps, 10) || 0;
     const weight = parseFloat(pending.weight_kg) || 0;
 
     if (reps === 0) return;
@@ -195,7 +197,6 @@ export default function ActiveWorkoutPage() {
     }
   };
 
-
   const openExercisePicker = async () => {
     setShowExercisePicker(true);
     if (allExercises.length === 0) {
@@ -231,16 +232,11 @@ export default function ActiveWorkoutPage() {
   };
 
   // ─── AI Quick-Log handler ─────────────────────────────────────────────────
-  /**
-   * Parse free-text via the AI endpoint, then fuzzy-match exercise names
-   * against the loaded exercise library and add them to the workout.
-   */
   const handleAiLog = async () => {
     if (!aiLogText.trim()) return;
     setAiLogLoading(true);
     setAiLogError(null);
 
-    // Make sure we have the exercise library loaded for matching
     let exercises = allExercises;
     if (exercises.length === 0) {
       try {
@@ -248,7 +244,7 @@ export default function ActiveWorkoutPage() {
         exercises = data.results || data;
         setAllExercises(exercises);
       } catch {
-        // Continue even if library load fails — we'll still show parsed data
+        // Continue even if library load fails
       }
     }
 
@@ -257,14 +253,13 @@ export default function ActiveWorkoutPage() {
       const parsedExercises = parsed.exercises || [];
 
       if (parsedExercises.length === 0) {
-        setAiLogError('The System could not extract any exercises. Try being more specific.');
+        setAiLogError('No exercises could be extracted from your text. Try being more specific.');
         return;
       }
 
-      parsedExercises.forEach(parsedEx => {
-        // Fuzzy-match: find the best exercise in the library by name similarity
+      parsedExercises.forEach((parsedEx) => {
         const nameLower = parsedEx.exercise_name.toLowerCase();
-        const matched = exercises.find(ex =>
+        const matched = exercises.find((ex) =>
           ex.name.toLowerCase().includes(nameLower) ||
           nameLower.includes(ex.name.toLowerCase())
         );
@@ -273,16 +268,14 @@ export default function ActiveWorkoutPage() {
         const exerciseName = matched?.name || parsedEx.exercise_name;
         const exerciseStat = matched?.default_stat || 'STR';
 
-        // Skip if already added
-        if (exerciseId && workoutExercises.find(e => e.exerciseId === exerciseId)) return;
+        if (exerciseId && workoutExercises.find((e) => e.exerciseId === exerciseId)) return;
 
-        // Build pending sets from the parsed data
-        const pendingSets = parsedEx.sets.map(s => ({
+        const pendingSets = parsedEx.sets.map((s) => ({
           reps: s.reps != null ? String(s.reps) : '',
           weight_kg: s.weight_kg != null ? String(s.weight_kg) : '',
         }));
 
-        setWorkoutExercises(prev => [
+        setWorkoutExercises((prev) => [
           ...prev,
           {
             exerciseId,
@@ -296,9 +289,9 @@ export default function ActiveWorkoutPage() {
 
       setShowAiLog(false);
       setAiLogText('');
-      notify({ type: 'system', message: `[System] ${parsedExercises.length} exercise(s) loaded via AI parsing` });
+      notify({ type: 'system', message: `${parsedExercises.length} exercise(s) added via AI parsing` });
     } catch (err) {
-      setAiLogError(err.data?.detail || err.message || 'AI parsing failed. Try again.');
+      setAiLogError(err.data?.detail || err.message || 'AI parsing failed. Please try again.');
     } finally {
       setAiLogLoading(false);
     }
@@ -311,7 +304,7 @@ export default function ActiveWorkoutPage() {
     setFinishing(true);
 
     try {
-      // Auto-log any pending sets with entered reps (or default 10 if total sets is 0)
+      // Auto-log pending sets with entered reps
       for (let exIdx = 0; exIdx < workoutExercises.length; exIdx++) {
         const ex = workoutExercises[exIdx];
         for (let setIdx = 0; setIdx < ex.pendingSets.length; setIdx++) {
@@ -338,16 +331,14 @@ export default function ActiveWorkoutPage() {
       setFinished(true);
 
       // Fire gamification events
-      notify({ type: 'quest', message: `[System] Quest Complete — +${result.xp_earned} XP earned` });
+      notify({ type: 'quest', message: `Workout Complete — +${result.xp_earned} XP earned` });
 
-      // Level-up takes priority — show after a short delay for drama
       if (result.ranked_up) {
         setTimeout(() => showRankUp({ newRank: result.new_rank }), 800);
       } else if (result.leveled_up) {
         setTimeout(() => showLevelUp({ newLevel: result.new_level, xpEarned: result.xp_earned }), 600);
       }
 
-      // Queue achievement popups after overlays
       if (result.new_achievements && result.new_achievements.length > 0) {
         result.new_achievements.forEach((ua, i) => {
           setTimeout(() => {
@@ -357,7 +348,6 @@ export default function ActiveWorkoutPage() {
         });
       }
 
-      // Refresh profile so dashboard XP bar updates
       refreshProfile();
     } catch (err) {
       console.error('Failed to finish session:', err);
@@ -369,18 +359,21 @@ export default function ActiveWorkoutPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
-        <div className="w-8 h-8 border-4 border-monarch-crimson border-t-transparent rounded-full animate-spin"></div>
+        <div className="w-8 h-8 border-4 border-[#1B4D3E] border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
   }
 
   if (!session) {
     return (
-      <div className="glass-panel p-6 rounded-xl text-center">
-        <span className="material-symbols-outlined text-error text-4xl mb-4">warning</span>
-        <div className="text-on-surface-variant mb-6">Failed to initialize Dungeon instance.</div>
-        <button className="monarch-btn px-6 py-2 rounded text-sm uppercase tracking-widest" onClick={() => navigate('/')}>
-          Return to Status
+      <div className="app-card p-6 text-center">
+        <span className="material-symbols-outlined text-[#FA5252] text-4xl mb-4">warning</span>
+        <div className="text-sm text-neutral-600 mb-6">Failed to initialize workout session.</div>
+        <button
+          className="px-5 py-2.5 bg-[#1B4D3E] text-white rounded-lg text-xs font-semibold tracking-wider hover:bg-[#153e32] transition-colors"
+          onClick={() => navigate('/')}
+        >
+          Return to Dashboard
         </button>
       </div>
     );
@@ -388,88 +381,113 @@ export default function ActiveWorkoutPage() {
 
   if (finished) {
     return (
-      <div className="text-center pt-10 animate-in">
-        <div className="text-6xl mb-4 animate-bounce">🏆</div>
-        <h2 className="font-monarch-display text-headline-status-mobile text-tertiary tracking-tighter uppercase crimson-text-glow mb-2">
-          DUNGEON CLEARED
+      <div className="text-center pt-8 pb-12 animate-in">
+        <div className="w-16 h-16 mx-auto mb-4 bg-[#1B4D3E]/10 rounded-2xl flex items-center justify-center text-3xl">
+          🏆
+        </div>
+        <div className="inline-block px-3 py-1 rounded-full bg-[#1B4D3E]/10 text-[#1B4D3E] text-[11px] font-bold uppercase tracking-wider mb-2">
+          Session Finished
+        </div>
+        <h2 className="text-2xl font-bold text-neutral-900 tracking-tight mb-1">
+          Workout Complete
         </h2>
-        <p className="font-label-system text-label-system text-on-surface-variant uppercase tracking-widest mb-8">
-          {session.name} • {session.duration_minutes || 0} min
+        <p className="text-xs text-neutral-500 font-medium mb-6">
+          {session.name} • {session.duration_minutes || Math.max(1, Math.round(elapsed / 60))} min
         </p>
         
-        <div className="glass-panel max-w-sm mx-auto p-6 rounded-xl text-left mb-8">
-          <div className="font-label-system text-[10px] text-primary-container mb-4 pb-2 border-b border-primary-container/20">
-            REWARDS ACQUIRED
+        <div className="app-card max-w-sm mx-auto p-5 text-left mb-6">
+          <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider mb-3 pb-2 border-b border-[#E9ECEF]">
+            Performance Summary
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <div>
-              <div className="text-[10px] text-on-surface-variant uppercase tracking-wider">Experience</div>
-              <div className="font-stat-value text-2xl text-tertiary drop-shadow-[0_0_5px_rgba(116,216,189,0.4)]">
-                +{session.xp_earned}
+            <div className="bg-[#F8F9FA] p-3 rounded-lg border border-[#E9ECEF]">
+              <div className="text-[10px] text-neutral-500 uppercase tracking-wider font-semibold">Experience Gained</div>
+              <div className="font-mono text-2xl font-bold text-[#1B4D3E] mt-0.5">
+                +{session.xp_earned} <span className="text-xs font-sans font-medium text-neutral-400">XP</span>
               </div>
             </div>
-            <div>
-              <div className="text-[10px] text-on-surface-variant uppercase tracking-wider">Sets Logged</div>
-              <div className="font-stat-value text-2xl text-primary">
+            <div className="bg-[#F8F9FA] p-3 rounded-lg border border-[#E9ECEF]">
+              <div className="text-[10px] text-neutral-500 uppercase tracking-wider font-semibold">Sets Logged</div>
+              <div className="font-mono text-2xl font-bold text-neutral-900 mt-0.5">
                 {session.sets?.length || totalLoggedSets}
               </div>
             </div>
           </div>
         </div>
 
-        <button className="monarch-btn px-8 py-3 rounded text-sm uppercase tracking-widest" onClick={() => navigate('/')}>
-          Exit Dungeon
+        <button 
+          className="px-8 py-3 bg-[#1B4D3E] hover:bg-[#153e32] text-white rounded-xl text-xs font-bold uppercase tracking-wider shadow-sm transition-colors"
+          onClick={() => navigate('/')}
+        >
+          Return to Dashboard
         </button>
       </div>
     );
   }
 
+  // Filter exercises for modal search
+  const filteredPickerExercises = allExercises.filter((ex) => {
+    if (!pickerSearch.trim()) return true;
+    const term = pickerSearch.toLowerCase();
+    return (
+      ex.name.toLowerCase().includes(term) ||
+      (ex.muscle_group_display && ex.muscle_group_display.toLowerCase().includes(term))
+    );
+  });
+
   return (
-    <div className="space-y-panel-gap">
-      {/* Header */}
-      <div className="flex justify-between items-center glass-panel p-4 rounded-xl sticky top-4 z-40">
+    <div className="space-y-4">
+      {/* Sticky Header */}
+      <div className="flex justify-between items-center app-card p-3.5 sticky top-3 z-30 shadow-sm">
         <div>
-          <h1 className="font-category-header text-primary uppercase text-sm truncate max-w-[150px]">
+          <div className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">Active Session</div>
+          <h1 className="text-sm font-bold text-neutral-900 truncate max-w-[140px]">
             {session.name}
           </h1>
-          <div className="font-stat-value text-xl text-on-surface tracking-wider">
+          <div className="font-mono text-lg font-bold text-[#1B4D3E] tracking-tight">
             {formatTime(elapsed)}
           </div>
         </div>
-        <div className="flex gap-2">
-          <button className="bg-surface-container hover:bg-surface-variant text-on-surface p-2 rounded transition-colors" onClick={openExercisePicker}>
-            <span className="material-symbols-outlined text-sm">add</span>
+        <div className="flex items-center gap-2">
+          <button 
+            className="w-9 h-9 flex items-center justify-center rounded-lg bg-neutral-100 hover:bg-neutral-200 text-neutral-700 transition-colors"
+            onClick={openExercisePicker}
+            aria-label="Add Exercise"
+            title="Add Exercise"
+          >
+            <span className="material-symbols-outlined text-[20px]">add</span>
           </button>
-          {/* AI Quick-Log button */}
           <button
-            className="bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 p-2 rounded transition-colors"
+            className="w-9 h-9 flex items-center justify-center rounded-lg bg-[#1B4D3E]/10 hover:bg-[#1B4D3E]/20 text-[#1B4D3E] transition-colors"
             onClick={() => { setShowAiLog(true); setAiLogError(null); }}
+            aria-label="Log workout via AI"
             title="Log workout via AI"
           >
-            <span className="material-symbols-outlined text-sm">auto_awesome</span>
+            <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
           </button>
           <button
-            className="monarch-btn px-4 py-2 rounded font-label-system text-[10px] uppercase tracking-wider disabled:opacity-50"
+            className="px-3.5 py-2 bg-[#1B4D3E] hover:bg-[#153e32] text-white rounded-lg text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-50"
             onClick={handleFinish}
             disabled={finishing}
           >
-            {finishing ? 'Finishing...' : `Complete`}
+            {finishing ? 'Finishing...' : 'Complete'}
           </button>
         </div>
       </div>
 
       {/* Exercise Groups */}
       {workoutExercises.map((ex, exIdx) => (
-        <div key={ex.exerciseId} className="glass-panel p-4 rounded-xl animate-in delay-100">
-          <div className="flex justify-between items-center mb-4 border-b border-primary-container/20 pb-2">
-            <span className="font-body-main font-semibold text-primary">{ex.exerciseName}</span>
-            <span className="text-[10px] bg-primary-container/20 text-primary-container px-2 py-1 rounded font-label-system tracking-wider">
-              {ex.exerciseStat}
+        <div key={ex.exerciseId || exIdx} className="app-card p-4">
+          {/* Exercise Header */}
+          <div className="flex justify-between items-center mb-3 pb-2.5 border-b border-[#E9ECEF]">
+            <span className="text-sm font-bold text-neutral-900">{ex.exerciseName}</span>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1B4D3E]/10 text-[#1B4D3E]">
+              {ex.exerciseStat || 'STR'}
             </span>
           </div>
 
           {/* Table Header */}
-          <div className="grid grid-cols-[30px_1fr_1fr_40px] gap-2 mb-2 font-label-system text-[10px] text-on-surface-variant uppercase text-center border-b border-surface-variant/50 pb-2">
+          <div className="grid grid-cols-[36px_1fr_1fr_44px] gap-2 mb-2 px-1 text-[10px] font-bold text-neutral-400 uppercase tracking-wider text-center">
             <span className="text-left">Set</span>
             <span>Reps</span>
             <span>Kg</span>
@@ -478,22 +496,30 @@ export default function ActiveWorkoutPage() {
 
           {/* Logged Sets */}
           {ex.loggedSets.map((set) => (
-            <div key={set.id} className="grid grid-cols-[30px_1fr_1fr_40px] gap-2 mb-2 items-center text-center">
-              <span className="font-stat-value text-sm text-tertiary text-left">✓{set.set_number}</span>
-              <span className="font-stat-value text-on-surface">{set.reps}</span>
-              <span className="font-stat-value text-on-surface">{set.weight_kg || '—'}</span>
-              <button className="text-on-surface-variant hover:text-error transition-colors" onClick={() => removeLoggedSet(exIdx, set.id)}>
-                <span className="material-symbols-outlined text-[16px]">close</span>
+            <div key={set.id} className="grid grid-cols-[36px_1fr_1fr_44px] gap-2 mb-2 items-center text-center bg-[#F8F9FA] py-2 px-2 rounded-lg border border-[#E9ECEF]">
+              <span className="font-mono text-xs font-bold text-[#1B4D3E] text-left flex items-center gap-0.5">
+                <span className="material-symbols-outlined text-[14px]">check</span>{set.set_number}
+              </span>
+              <span className="font-mono text-xs font-bold text-neutral-800">{set.reps}</span>
+              <span className="font-mono text-xs font-bold text-neutral-800">{set.weight_kg != null && set.weight_kg !== '' ? set.weight_kg : '—'}</span>
+              <button 
+                className="w-7 h-7 mx-auto flex items-center justify-center text-neutral-400 hover:text-[#FA5252] transition-colors rounded"
+                onClick={() => removeLoggedSet(exIdx, set.id)}
+                aria-label="Remove set"
+              >
+                <span className="material-symbols-outlined text-[16px]">delete</span>
               </button>
             </div>
           ))}
 
           {/* Pending Sets */}
           {ex.pendingSets.map((pending, setIdx) => (
-            <div key={`pending-${setIdx}`} className="grid grid-cols-[30px_1fr_1fr_50px] gap-2 mb-2 items-center text-center">
-              <span className="font-stat-value text-sm text-on-surface-variant text-left">{ex.loggedSets.length + setIdx + 1}</span>
+            <div key={`pending-${setIdx}`} className="grid grid-cols-[36px_1fr_1fr_44px] gap-2 mb-2 items-center text-center px-1">
+              <span className="font-mono text-xs font-bold text-neutral-400 text-left">
+                {ex.loggedSets.length + setIdx + 1}
+              </span>
               <input
-                className="hud-input w-full rounded p-2 text-center font-stat-value text-sm"
+                className="w-full bg-white border border-[#CED4DA] focus:border-[#1B4D3E] focus:ring-1 focus:ring-[#1B4D3E] rounded-lg py-1.5 px-2 text-center font-mono text-sm font-semibold text-neutral-900 outline-none transition-colors"
                 type="number"
                 placeholder="0"
                 value={pending.reps}
@@ -501,83 +527,149 @@ export default function ActiveWorkoutPage() {
                 onKeyDown={(e) => e.key === 'Enter' && logSet(exIdx, setIdx)}
               />
               <input
-                className="hud-input w-full rounded p-2 text-center font-stat-value text-sm"
+                className="w-full bg-white border border-[#CED4DA] focus:border-[#1B4D3E] focus:ring-1 focus:ring-[#1B4D3E] rounded-lg py-1.5 px-2 text-center font-mono text-sm font-semibold text-neutral-900 outline-none transition-colors"
                 type="number"
                 placeholder="0"
                 value={pending.weight_kg}
                 onChange={(e) => updatePendingSet(exIdx, setIdx, 'weight_kg', e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && logSet(exIdx, setIdx)}
               />
-              <div className="flex gap-1 justify-end">
-                <button 
-                  className="bg-primary-container/20 text-primary-container hover:bg-primary hover:text-background p-1.5 rounded transition-colors disabled:opacity-30" 
-                  onClick={() => logSet(exIdx, setIdx)}
-                  disabled={!pending.reps}
-                >
-                  <span className="material-symbols-outlined text-[16px]">check</span>
-                </button>
-              </div>
+              <button 
+                className="w-8 h-8 mx-auto flex items-center justify-center rounded-lg bg-[#1B4D3E] text-white hover:bg-[#153e32] transition-colors disabled:opacity-30 disabled:hover:bg-[#1B4D3E]"
+                onClick={() => logSet(exIdx, setIdx)}
+                disabled={!pending.reps}
+                aria-label="Confirm set"
+              >
+                <span className="material-symbols-outlined text-[16px]">check</span>
+              </button>
             </div>
           ))}
 
-          <div className="flex gap-2 mt-4 pt-2 border-t border-surface-variant/50">
-            <button className="flex-1 bg-surface-container hover:bg-surface-variant text-on-surface text-[10px] font-label-system uppercase tracking-wider py-2 rounded transition-colors" onClick={() => addPendingRow(exIdx)}>
-              + Add Set
+          {/* Action Buttons */}
+          <div className="flex gap-2 mt-3 pt-2.5 border-t border-[#E9ECEF]">
+            <button 
+              className="flex-1 py-2 px-3 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-xs font-semibold tracking-wide transition-colors flex items-center justify-center gap-1"
+              onClick={() => addPendingRow(exIdx)}
+            >
+              <span className="material-symbols-outlined text-[16px]">add</span> Add Set
             </button>
-            <button className="flex-1 border border-primary-container/30 text-primary-container hover:bg-primary-container/10 text-[10px] font-label-system uppercase tracking-wider py-2 rounded transition-colors flex items-center justify-center gap-1" onClick={() => startRestTimer(90)}>
-              <span className="material-symbols-outlined text-[12px]">timer</span> Rest
+            <button 
+              className="flex-1 py-2 px-3 rounded-lg border border-[#1B4D3E]/30 text-[#1B4D3E] hover:bg-[#1B4D3E]/5 text-xs font-semibold tracking-wide transition-colors flex items-center justify-center gap-1"
+              onClick={() => startRestTimer(90)}
+            >
+              <span className="material-symbols-outlined text-[16px]">timer</span> Rest 90s
             </button>
           </div>
         </div>
       ))}
 
+      {/* Empty State */}
       {workoutExercises.length === 0 && (
-        <div className="glass-panel p-8 rounded-xl text-center opacity-70 border-dashed border-2">
-          <span className="material-symbols-outlined text-4xl mb-2">fitness_center</span>
-          <div className="font-label-system text-[10px] uppercase tracking-widest text-on-surface-variant">Add an exercise to begin</div>
+        <div className="app-card p-8 text-center border-dashed border-2 border-[#CED4DA]">
+          <span className="material-symbols-outlined text-3xl text-neutral-400 mb-2">fitness_center</span>
+          <div className="text-xs font-bold uppercase tracking-wider text-neutral-500 mb-1">No Exercises Added</div>
+          <p className="text-xs text-neutral-400 mb-4">Add your first exercise to start recording sets.</p>
+          <button
+            onClick={openExercisePicker}
+            className="px-4 py-2 bg-[#1B4D3E] text-white rounded-lg text-xs font-semibold hover:bg-[#153e32] transition-colors inline-flex items-center gap-1"
+          >
+            <span className="material-symbols-outlined text-[16px]">add</span>
+            Select Exercise
+          </button>
         </div>
       )}
 
       {/* Rest Timer Overlay */}
       {showRest && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex flex-col items-center justify-center cursor-pointer" onClick={stopRestTimer}>
-          <div className="font-label-system text-primary-container tracking-[0.2em] mb-4">REST PERIOD</div>
-          <div className="font-stat-value text-7xl text-tertiary drop-shadow-[0_0_20px_rgba(116,216,189,0.5)] mb-8">
-            {formatTime(restTime)}
+        <div 
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center cursor-pointer p-6"
+          onClick={stopRestTimer}
+        >
+          <div className="app-card w-full max-w-xs p-6 text-center shadow-xl animate-in" onClick={(e) => e.stopPropagation()}>
+            <div className="w-10 h-10 mx-auto mb-3 rounded-full bg-[#1B4D3E]/10 flex items-center justify-center text-[#1B4D3E]">
+              <span className="material-symbols-outlined text-xl">timer</span>
+            </div>
+            <div className="text-[11px] font-bold text-neutral-400 tracking-widest uppercase mb-1">Rest Timer</div>
+            <div className="font-mono text-5xl font-bold text-[#1B4D3E] mb-4">
+              {formatTime(restTime)}
+            </div>
+            <button
+              onClick={stopRestTimer}
+              className="w-full py-2 bg-neutral-100 hover:bg-neutral-200 text-neutral-700 rounded-lg text-xs font-semibold transition-colors"
+            >
+              Skip Rest
+            </button>
           </div>
-          <div className="font-label-system text-[10px] text-on-surface-variant tracking-widest animate-pulse">TAP ANYWHERE TO DISMISS</div>
         </div>
       )}
 
       {/* Exercise Picker Modal */}
       {showExercisePicker && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setShowExercisePicker(false)}>
-          <div className="glass-panel w-full max-w-md max-h-[80vh] flex flex-col rounded-xl overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="p-4 border-b border-primary-container/20 flex justify-between items-center bg-surface-container-low">
-              <h3 className="font-label-system text-primary tracking-widest uppercase">Select Exercise</h3>
-              <button className="text-on-surface-variant" onClick={() => setShowExercisePicker(false)}>
-                <span className="material-symbols-outlined">close</span>
+        <div
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => { setShowExercisePicker(false); setPickerSearch(''); }}
+        >
+          <div
+            className="bg-white w-full max-w-md h-[80vh] flex flex-col rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-2xl animate-in"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-4 border-b border-[#E9ECEF] flex justify-between items-center">
+              <h3 className="text-sm font-bold text-neutral-900">Select Exercise</h3>
+              <button
+                className="w-8 h-8 flex items-center justify-center text-neutral-400 hover:text-neutral-700"
+                onClick={() => { setShowExercisePicker(false); setPickerSearch(''); }}
+                aria-label="Close"
+              >
+                <span className="material-symbols-outlined text-[20px]">close</span>
               </button>
             </div>
+
+            <div className="p-3 border-b border-[#E9ECEF] bg-[#F8F9FA]">
+              <div className="relative">
+                <span className="material-symbols-outlined absolute left-3 top-2.5 text-neutral-400 text-[18px]">search</span>
+                <input
+                  type="text"
+                  placeholder="Search exercises..."
+                  value={pickerSearch}
+                  onChange={(e) => setPickerSearch(e.target.value)}
+                  className="w-full pl-9 pr-3 py-2 bg-white border border-[#CED4DA] focus:border-[#1B4D3E] focus:ring-1 focus:ring-[#1B4D3E] rounded-lg text-xs outline-none"
+                  autoFocus
+                />
+              </div>
+            </div>
             
-            <div className="overflow-y-auto flex-1 p-2">
-              {allExercises.map((ex) => {
+            <div className="overflow-y-auto flex-1 p-2 divide-y divide-[#E9ECEF]">
+              {filteredPickerExercises.map((ex) => {
                 const alreadyAdded = workoutExercises.find((w) => w.exerciseId === ex.id);
                 return (
                   <div
                     key={ex.id}
                     onClick={() => !alreadyAdded && handleAddExercise(ex)}
-                    className={`p-3 rounded mb-1 flex justify-between items-center transition-colors ${alreadyAdded ? 'opacity-30 cursor-not-allowed' : 'hover:bg-primary-container/10 cursor-pointer border border-transparent hover:border-primary-container/30'}`}
+                    className={`p-3 rounded-lg flex justify-between items-center transition-colors ${
+                      alreadyAdded
+                        ? 'opacity-40 cursor-not-allowed bg-neutral-50'
+                        : 'hover:bg-neutral-50 cursor-pointer'
+                    }`}
                   >
                     <div>
-                      <div className="font-body-main text-sm text-on-surface">{ex.name} {alreadyAdded && '(Added)'}</div>
+                      <div className="text-xs font-bold text-neutral-900">
+                        {ex.name} {alreadyAdded && <span className="text-[10px] font-normal text-neutral-400">(Added)</span>}
+                      </div>
                       <div className="flex gap-2 mt-1">
-                        <span className="text-[9px] font-label-system text-on-surface-variant uppercase tracking-wider">{ex.muscle_group_display}</span>
+                        <span className="text-[10px] text-neutral-500 font-medium">{ex.muscle_group_display}</span>
                       </div>
                     </div>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-600">
+                      {ex.default_stat || 'STR'}
+                    </span>
                   </div>
                 );
               })}
+              {filteredPickerExercises.length === 0 && (
+                <div className="text-center py-8 text-xs text-neutral-400">
+                  No exercises matching &ldquo;{pickerSearch}&rdquo;
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -586,65 +678,60 @@ export default function ActiveWorkoutPage() {
       {/* AI Quick-Log Modal */}
       {showAiLog && (
         <div
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={() => setShowAiLog(false)}
         >
           <div
-            className="w-full max-w-md rounded-2xl rounded-b-xl overflow-hidden shadow-2xl"
-            style={{
-              background: 'linear-gradient(160deg, rgba(10,14,26,0.98) 0%, rgba(15,20,40,0.98) 100%)',
-              border: '1px solid rgba(225,29,72,0.25)',
-              boxShadow: '0 0 40px rgba(225,29,72,0.1)',
-            }}
-            onClick={e => e.stopPropagation()}
+            className="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-2xl animate-in"
+            onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="px-5 pt-5 pb-3 border-b border-primary/10">
-              <div className="flex justify-between items-center">
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-primary text-lg" style={{ fontVariationSettings: "'FILL' 1" }}>auto_awesome</span>
-                  <span className="font-label-system text-primary tracking-widest uppercase text-xs">AI Quick-Log</span>
-                </div>
-                <button className="text-on-surface-variant" onClick={() => setShowAiLog(false)}>
-                  <span className="material-symbols-outlined">close</span>
-                </button>
+            <div className="px-5 pt-5 pb-3 border-b border-[#E9ECEF] flex justify-between items-center">
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-[#1B4D3E] text-xl">auto_awesome</span>
+                <h3 className="text-sm font-bold text-neutral-900">AI Workout Quick-Log</h3>
               </div>
-              <p className="font-body-main text-[11px] text-on-surface-variant mt-2 leading-relaxed">
-                Describe your workout in plain English. The System will parse it into sets.
-              </p>
+              <button
+                className="w-8 h-8 flex items-center justify-center text-neutral-400 hover:text-neutral-700"
+                onClick={() => setShowAiLog(false)}
+                aria-label="Close"
+              >
+                <span className="material-symbols-outlined text-[20px]">close</span>
+              </button>
             </div>
 
-            {/* Input */}
+            {/* Content */}
             <div className="px-5 py-4">
+              <p className="text-xs text-neutral-600 mb-3 leading-relaxed">
+                Describe your workout in natural language. ASCEND will parse it into exercises, sets, and weights.
+              </p>
+
               <textarea
                 id="ai-log-input"
                 value={aiLogText}
-                onChange={e => setAiLogText(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter' && e.ctrlKey) handleAiLog(); }}
+                onChange={(e) => setAiLogText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && e.ctrlKey) handleAiLog();
+                }}
                 placeholder={'e.g. "3 sets bench press 80kg 10 reps, then 4 sets of squats 100kg 8 reps"'}
                 rows={4}
                 disabled={aiLogLoading}
-                className="w-full rounded-xl p-3 text-sm font-body-main resize-none outline-none disabled:opacity-50"
-                style={{
-                  background: 'rgba(255,255,255,0.04)',
-                  border: '1px solid rgba(225,29,72,0.2)',
-                  color: 'rgba(220,230,255,0.9)',
-                }}
+                className="w-full bg-[#F8F9FA] border border-[#CED4DA] focus:border-[#1B4D3E] focus:ring-1 focus:ring-[#1B4D3E] rounded-xl p-3 text-xs text-neutral-900 outline-none resize-none disabled:opacity-50"
                 autoFocus
               />
 
               {/* Quick Preset Chips */}
-              <div className="flex gap-1.5 flex-wrap mt-2">
+              <div className="flex gap-1.5 flex-wrap mt-2.5">
                 {[
-                  "3 sets bench press 80kg 10 reps",
-                  "4 sets squats 100kg 8 reps and 3 sets pullups",
-                  "3 sets overhead press 40kg 10 reps",
+                  '3 sets bench press 80kg 10 reps',
+                  '4 sets squats 100kg 8 reps and 3 sets pullups',
+                  '3 sets overhead press 40kg 10 reps',
                 ].map((preset, idx) => (
                   <button
                     key={idx}
                     type="button"
                     onClick={() => setAiLogText(preset)}
-                    className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 hover:bg-primary/20 text-primary-container border border-primary/20 transition-colors truncate max-w-full"
+                    className="text-[10px] px-2.5 py-1 rounded-full bg-[#1B4D3E]/10 hover:bg-[#1B4D3E]/20 text-[#1B4D3E] font-medium transition-colors truncate max-w-full"
                   >
                     + {preset}
                   </button>
@@ -652,7 +739,7 @@ export default function ActiveWorkoutPage() {
               </div>
 
               {aiLogError && (
-                <div className="mt-2 text-[11px] font-body-main text-red-400/80 px-1">
+                <div className="mt-3 text-xs text-[#FA5252] bg-red-50 border border-red-200 rounded-lg p-2.5">
                   ⚠ {aiLogError}
                 </div>
               )}
@@ -661,22 +748,22 @@ export default function ActiveWorkoutPage() {
                 id="ai-log-submit"
                 onClick={handleAiLog}
                 disabled={!aiLogText.trim() || aiLogLoading}
-                className="mt-3 w-full monarch-btn py-3 rounded-xl font-label-system text-xs uppercase tracking-widest disabled:opacity-40 flex items-center justify-center gap-2"
+                className="mt-4 w-full py-2.5 bg-[#1B4D3E] hover:bg-[#153e32] text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-40 flex items-center justify-center gap-2"
               >
                 {aiLogLoading ? (
                   <>
-                    <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    Parsing...
+                    <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    Parsing Workout...
                   </>
                 ) : (
                   <>
-                    <span className="material-symbols-outlined text-sm">auto_awesome</span>
+                    <span className="material-symbols-outlined text-[16px]">auto_awesome</span>
                     Parse Workout
                   </>
                 )}
               </button>
-              <p className="font-label-system text-[8px] text-on-surface-variant/40 tracking-wider text-center mt-2">
-                CTRL+ENTER to submit
+              <p className="text-[10px] text-neutral-400 text-center mt-2">
+                Press Ctrl+Enter to submit
               </p>
             </div>
           </div>
