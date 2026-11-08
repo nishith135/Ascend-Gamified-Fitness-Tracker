@@ -8,21 +8,22 @@ from django.utils import timezone
 from .models import Achievement, UserAchievement
 
 
-def check_and_unlock_achievements(user):
+def check_and_unlock_achievements(user, profile=None):
     """
     Check all achievement unlock conditions for `user`.
     Returns a list of newly created UserAchievement objects.
+    Accepts an optional locked `profile` instance to prevent stale or duplicate reads.
     """
     newly_unlocked = []
     already_unlocked = set(
         UserAchievement.objects.filter(user=user).values_list('achievement__key', flat=True)
     )
 
-    profile = user.profile
+    target_profile = profile if profile is not None else user.profile
     session_qs = user.sessions.filter(finished_at__isnull=False)
     total_sessions = session_qs.count()
-    total_xp = profile.xp
-    streak = profile.current_streak
+    total_xp = target_profile.xp
+    streak = target_profile.current_streak
 
     # Import here to avoid circular imports
     from workouts.models import SetLog
@@ -43,12 +44,12 @@ def check_and_unlock_achievements(user):
         ('streak_30', streak >= 30),
         ('set_king_50', total_sets >= 50),
         ('set_king_500', total_sets >= 500),
-        ('e_rank', profile.rank in ['E', 'D', 'C', 'B', 'A', 'S']),
-        ('d_rank', profile.rank in ['D', 'C', 'B', 'A', 'S']),
-        ('c_rank', profile.rank in ['C', 'B', 'A', 'S']),
-        ('b_rank', profile.rank in ['B', 'A', 'S']),
-        ('a_rank', profile.rank in ['A', 'S']),
-        ('s_rank', profile.rank == 'S'),
+        ('e_rank', target_profile.rank in ['E', 'D', 'C', 'B', 'A', 'S']),
+        ('d_rank', target_profile.rank in ['D', 'C', 'B', 'A', 'S']),
+        ('c_rank', target_profile.rank in ['C', 'B', 'A', 'S']),
+        ('b_rank', target_profile.rank in ['B', 'A', 'S']),
+        ('a_rank', target_profile.rank in ['A', 'S']),
+        ('s_rank', target_profile.rank == 'S'),
     ]
 
     for key, condition in checkers:
@@ -59,7 +60,7 @@ def check_and_unlock_achievements(user):
                 newly_unlocked.append(ua)
                 # Award bonus XP for achievement
                 if achievement.xp_reward > 0:
-                    profile.add_xp(achievement.xp_reward)
+                    target_profile.add_xp(achievement.xp_reward)
             except Achievement.DoesNotExist:
                 pass  # Achievement not seeded yet, skip
 

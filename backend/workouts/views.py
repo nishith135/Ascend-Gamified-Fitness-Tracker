@@ -17,6 +17,7 @@ from .serializers import (
     SetLogCreateSerializer,
     SetLogSerializer,
 )
+from .services import finish_workout_session, WorkoutSessionAlreadyFinishedError
 
 
 # ─── Templates ──────────────────────────────────────────────────────────────
@@ -98,30 +99,38 @@ class SessionFinishView(APIView):
     """PATCH /api/workouts/sessions/{id}/finish/ — Mark session as complete, calculate XP, check achievements."""
 
     def patch(self, request, pk):
-        with transaction.atomic():
-            try:
-                session = WorkoutSession.objects.select_for_update().get(pk=pk, user=request.user)
-            except WorkoutSession.DoesNotExist:
-                return Response(
-                    {"detail": "Session not found."}, status=status.HTTP_404_NOT_FOUND
-                )
-
-            serializer = WorkoutSessionFinishSerializer(
-                session, data=request.data, partial=True
+        try:
+            session = WorkoutSession.objects.get(pk=pk, user=request.user)
+        except WorkoutSession.DoesNotExist:
+            return Response(
+                {"detail": "Session not found."}, status=status.HTTP_404_NOT_FOUND
             )
-            serializer.is_valid(raise_exception=True)
-            session = serializer.update(session, serializer.validated_data)
+
+        serializer = WorkoutSessionFinishSerializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        notes = serializer.validated_data.get('notes')
+
+        try:
+            result = finish_workout_session(
+                session_id=session.id,
+                user=request.user,
+                notes=notes,
+            )
+        except WorkoutSessionAlreadyFinishedError as exc:
+            return Response(
+                {"detail": exc.message}, status=status.HTTP_400_BAD_REQUEST
+            )
 
         from gamification.serializers import UserAchievementSerializer
 
         return Response({
-            **WorkoutSessionDetailSerializer(session).data,
-            'leveled_up': getattr(session, '_leveled_up', False),
-            'ranked_up': getattr(session, '_ranked_up', False),
-            'new_rank': getattr(session, '_new_rank', None),
-            'new_level': getattr(session, '_new_level', None),
+            **WorkoutSessionDetailSerializer(result.session).data,
+            'leveled_up': result.leveled_up,
+            'ranked_up': result.ranked_up,
+            'new_rank': result.new_rank,
+            'new_level': result.new_level,
             'new_achievements': UserAchievementSerializer(
-                getattr(session, '_new_achievements', []), many=True
+                result.new_achievements, many=True
             ).data,
         })
 

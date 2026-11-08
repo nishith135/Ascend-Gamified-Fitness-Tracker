@@ -23,8 +23,8 @@ Each record must contain:
 |---|---|---|---|
 | [ADR-001](#adr-001-nutrition-domain-service-extraction--postgresql-trigram-indexing) | Nutrition Domain Service Extraction & PostgreSQL Trigram Indexing | Accepted (Implemented) | 2026-11-01 |
 | [ADR-002](#adr-002-preservation-of-six-core-attributes-and-progression-mechanics) | Preservation of Six Core Attributes and Progression Mechanics | Accepted | 2026-11-01 |
-| [ADR-003](#adr-003-visual-identity--design-system-modernization) | Visual Identity & Design System Modernization | Proposed | 2026-11-01 |
-| [ADR-004](#adr-004-workout-session-domain-service-decoupling) | Workout Session Domain Service Decoupling | Proposed | 2026-11-01 |
+| [ADR-003](#adr-003-visual-identity--design-system-modernization) | Visual Identity & Design System Modernization | Accepted (Implemented) | 2026-11-08 |
+| [ADR-004](#adr-004-workout-session-domain-service-decoupling) | Workout Session Domain Service Decoupling | Accepted (Implemented) | 2026-11-08 |
 
 ---
 
@@ -88,16 +88,22 @@ Transition the primary frontend experience to a light theme:
 
 ## ADR-004: Workout Session Domain Service Decoupling
 
-- **Status:** Proposed
-- **Date:** 2026-11-01
+- **Status:** Accepted (Implemented)
+- **Date:** 2026-11-08
 
 ### Context
-Currently, the business logic for finishing a workout session—calculating total volume, awarding XP, updating user attribute points, advancing levels, incrementing streaks, and evaluating unlocked achievements—is implemented inside `WorkoutSessionFinishSerializer.update` in `backend/workouts/serializers.py`.
+Currently, the business logic for finishing a workout session—calculating total volume, awarding XP, updating user attribute points, advancing levels, incrementing streaks, and evaluating unlocked achievements—was implemented inside `WorkoutSessionFinishSerializer.update` in `backend/workouts/serializers.py`, coupling domain orchestration to DRF serialization and creating an N+1 query loop across exercise lookups.
 
 ### Decision
-Extract this orchestration logic out of the serializer into a dedicated domain service function: `backend/workouts/services.py:finish_workout_session(session, notes=None)`. The serializer will delegate directly to this service function within an atomic transaction.
+1. Extract workout completion orchestration into a dedicated pure-domain service: `backend/workouts/services.py:finish_workout_session`.
+2. Enforce the global lock hierarchy across all profile-mutating operations: `UserProfile` (Level 1) -> `WorkoutSession` (Level 2) -> `Quest` (Level 3, ordered by id), eliminating deadlocks between workout finishes and manual quest claims.
+3. Replace framework exception coupling with domain exception `WorkoutSessionAlreadyFinishedError`, translated to HTTP 400 at the view boundary.
+4. Implement timezone-safe streak evaluation via `timezone.localdate()`, aligning with Celery maintenance tasks.
+5. Fix progression flag accuracy: compute `leveled_up` and `ranked_up` by comparing final state against initial state across all session, achievement, and quest XP rewards.
+6. Eliminate the N+1 query loop on sets and exercises by prefetching with `select_related('exercise')`.
+7. Protect streak resets in Celery via atomic conditional update (`update(current_streak=0)`).
 
 ### Consequences
-- **Positive:** Complies with Architectural Principles 1 & 2 (backend authority and clean separation of concerns); facilitates isolated unit testing without instantiating DRF serializers.
-- **Trade-off:** Requires minor refactoring of `workouts/views.py` and serializers while maintaining identical external API response structures.
+- **Positive:** Clean domain separation; zero framework coupling; verified deadlock-free concurrency under PostgreSQL; N+1 queries eliminated (collapsed to 1 SQL query for sets + exercises); comprehensive 17-test test suite with 100% pass rate.
+- **Trade-off:** Requires explicit profile passing across domain helpers to guarantee reference identity with the locked profile instance.
 

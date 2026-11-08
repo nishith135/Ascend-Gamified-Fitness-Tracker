@@ -1,10 +1,12 @@
 from celery import shared_task
 from django.contrib.auth.models import User
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.timezone import make_aware
 from datetime import date, datetime, timedelta
 import random
 
+from accounts.models import UserProfile
 from .models import Quest
 from .quest_definitions import DAILY_QUEST_POOL
 
@@ -60,23 +62,15 @@ def check_daily_streaks_task():
     """
     Periodic task to evaluate hunter streaks.
     If a user has not worked out in > 1 day, reset their active streak to 0.
+    Uses atomic conditional database update to prevent race conditions with active workouts.
     """
     today = timezone.localdate()
     yesterday = today - timedelta(days=1)
 
-    users = User.objects.filter(is_active=True).select_related('profile')
-    reset_count = 0
-
-    for user in users:
-        profile = getattr(user, 'profile', None)
-        if not profile:
-            continue
-
-        if profile.current_streak > 0:
-            # If last workout was before yesterday, streak is broken
-            if not profile.last_workout_date or profile.last_workout_date < yesterday:
-                profile.current_streak = 0
-                profile.save(update_fields=['current_streak'])
-                reset_count += 1
+    reset_count = UserProfile.objects.filter(
+        current_streak__gt=0
+    ).filter(
+        Q(last_workout_date__isnull=True) | Q(last_workout_date__lt=yesterday)
+    ).update(current_streak=0)
 
     return {'streaks_reset': reset_count}

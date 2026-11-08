@@ -11,6 +11,7 @@ from .models import Quest, Achievement, UserAchievement
 from .serializers import QuestSerializer, UserAchievementSerializer, AchievementSerializer
 from .quest_definitions import DAILY_QUEST_POOL, WEEKLY_QUEST_POOL
 from .achievement_checker import check_and_unlock_achievements
+from accounts.models import UserProfile
 
 
 # ─── Quests ───────────────────────────────────────────────────────────────────
@@ -93,6 +94,10 @@ class QuestCompleteView(APIView):
 
     def post(self, request, pk):
         with transaction.atomic():
+            # 1. Acquire Level 1 lock (UserProfile)
+            profile = UserProfile.objects.select_for_update().get(user=request.user)
+
+            # 2. Acquire Level 3 lock (Quest)
             try:
                 quest = Quest.objects.select_for_update().get(pk=pk, user=request.user, status='active')
             except Quest.DoesNotExist:
@@ -103,12 +108,11 @@ class QuestCompleteView(APIView):
             quest.completed_at = timezone.now()
             quest.save()
 
-            # Award XP
-            profile = request.user.profile
+            # Award XP using locked profile
             leveled_up = profile.add_xp(quest.xp_reward)
 
-            # Check achievements
-            newly_unlocked = check_and_unlock_achievements(request.user)
+            # Check achievements using locked profile
+            newly_unlocked = check_and_unlock_achievements(request.user, profile=profile)
 
         return Response({
             'quest': QuestSerializer(quest).data,

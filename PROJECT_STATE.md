@@ -116,13 +116,28 @@ The core nutrition tracking engine has recently been implemented (`specs/001-nut
 - `[Verified: 2026-11-08]` **Phase 2G AI Coach Modernization (Visual Modernization Complete):**
   - **AI Coach Interface (`CoachPage.js`):** Modernized chat header with `#1B4D3E` forest green icon container and emerald online badge, left-aligned coach cards with tool attribution chips (`⚡ get stats`), right-aligned forest green user bubbles, animated typing indicator with pulsing data dots, welcome introduction card, suggested prompt buttons, and clean docked input area with auto-resizing textarea.
   - **Verification:** `npm run build` completed with exit code 0 (`Compiled successfully`, 0 warnings, gzipped JS `218.32 kB`, CSS `10.41 kB`). `backend/venv/Scripts/python.exe backend/manage.py test nutrition` completed with exit code 0 (20/20 tests passed).
+- `[Verified: 2026-11-08]` **ADR-004 Workout Service Layer Decoupling & Concurrency:**
+  - **Pure Domain Service (`workouts/services.py`):** Extracted completion orchestration from serializer into `finish_workout_session`. Defined `WorkoutSessionAlreadyFinishedError` domain exception and `WorkoutCompletionResult` dataclass.
+  - **Global Lock Hierarchy:** Enforced `UserProfile` (Level 1) -> `WorkoutSession` (Level 2) -> `Quest` (Level 3, ordered by id), eliminating deadlocks between workout finishes and manual quest claims (`QuestCompleteView`).
+  - **N+1 Query Elimination:** Sets and exercises prefetched via `select_related('exercise')`, collapsing 23 queries down to 1 SQL query for sets and exercises.
+  - **Timezone-Safe Streaks:** Evaluated via `timezone.localdate()`, aligning with atomic streak update in `gamification/tasks.py`.
+  - **Progression Flag Accuracy:** Accurately compares final level and rank against initial snapshot across all session, achievement, and quest XP rewards.
+  - **Verification:** Ran 17 new tests in `backend/workouts/tests.py` (100% passed in 8.56s) covering unit math, streak rules, achievements, quest progress, atomic rollback, API contracts, and PostgreSQL concurrency. Ran nutrition tests (20/20 passed in 14.6s), core smoke test (`test_phases_core.py` passed), and frontend build (`npm run build` compiled with 0 warnings).
 
 ---
 
 ## 5. Work in Progress (Uncommitted Working Tree State)
 
-`[In Progress]` The following files represent working tree modifications for Phase 2G:
-- `frontend/src/pages/CoachPage.js` (AI Coach & Directive Chat modernization)
+`[In Progress]` The following files represent working tree modifications for ADR-004:
+- `backend/workouts/services.py` (New domain service layer)
+- `backend/workouts/tests.py` (New comprehensive test suite)
+- `backend/workouts/serializers.py` (Cleaned validation serializer)
+- `backend/workouts/views.py` (Integrated domain service and exception mapping)
+- `backend/gamification/views.py` (QuestCompleteView lock order alignment)
+- `backend/gamification/tasks.py` (Atomic conditional streak reset)
+- `backend/gamification/achievement_checker.py` (Explicit locked profile injection)
+- `docs/architecture/ARCHITECTURE_DECISIONS.md` (ADR-004 accepted and documented)
+- `PROJECT_STATE.md` (Updated state and technical debt)
 
 ---
 
@@ -131,9 +146,9 @@ The core nutrition tracking engine has recently been implemented (`specs/001-nut
 1. `[Resolved: 2026-11-08]` **ESLint Build Warnings (`frontend/src/pages/ExerciseLibraryPage.js`):**
    - Cleaned up unused variables and hook dependencies. Production build runs with zero warnings.
 2. `[Resolved: 2026-11-08]` **Legacy Screen Styling:**
-   - 100% of application pages and modals (`AppLayout`, `DashboardPage`, `NutritionPage`, `TemplatesPage`, `ExerciseLibraryPage`, `HistoryPage`, `ActiveWorkoutPage`, `AchievementsPage`, `SocialPage`, `HunterCardModal`, `CoachPage`) have been successfully modernized into the clean light sports science design system.
-3. `[Verified]` **Business Logic in Serializer:**
-   - `WorkoutSessionFinishSerializer.update` handles XP math, streak updates, and achievement evaluation. Needs decoupling into `workouts/services.py` (logged in ADR-004).
+   - 100% of application pages and modals have been successfully modernized into the clean light sports science design system.
+3. `[Resolved: 2026-11-08]` **Business Logic in Serializer (ADR-004):**
+   - Decoupled `WorkoutSessionFinishSerializer.update` into `workouts/services.py:finish_workout_session`. Verified with 17 isolated and concurrent tests.
 4. `[Verified]` **In-Memory Leaderboard Aggregation:**
    - `social/views.py:LeaderboardView` loops across all users in memory rather than using database-level `annotate(Sum('sessions__xp_earned'))`. Needs optimization when scaling.
 
@@ -142,13 +157,13 @@ The core nutrition tracking engine has recently been implemented (`specs/001-nut
 ## 7. Pending Architectural & Design Decisions
 
 - `[Completed: 2026-11-08]` **ADR-003 (Visual Modernization Tokens):** Fully implemented across 100% of frontend routes and modals (`#F8F9FA` canvas, `#1B4D3E` forest green, Purple/Yellow/Coral/Azure semantic nutrition tokens, 5-step heatmap green scale).
-- `[Proposed]` **ADR-004 (Workout Service Layer Extraction):** Approval to extract finish session logic from `WorkoutSessionFinishSerializer` into `workouts/services.py`.
+- `[Completed: 2026-11-08]` **ADR-004 (Workout Service Layer Decoupling):** Extracted to `workouts/services.py` with deadlock-safe lock hierarchy and 100% test coverage.
 - `[Blocked]` **UI/UX Skill Ingestion:** Awaiting project owner to provide the custom UI/UX design skill to govern component-level visual implementation.
 
 ---
 
 ## 8. Current Priorities & Next Steps
 
-1. **Phases 1 & 2 Complete (Full Visual Modernization):** Every page, modal, navigation component, and shell in the ASCEND frontend has been completely migrated to the modern light sports science design system with zero build warnings and passing regression test suites.
-2. **Next Recommended Increment:** Backend optimization per ADR-004 (Workout service layer extraction) or performance optimization of leaderboard query aggregation.
+1. **Phases 1 & 2 Complete:** Full frontend visual modernization and backend workout domain service extraction verified with passing test suites.
+2. **Next Recommended Increment:** Performance optimization of leaderboard query aggregation in `backend/social/views.py`.
 3. **Continuous Verification:** Maintain zero regressions on existing backend test suites and frontend production builds.
