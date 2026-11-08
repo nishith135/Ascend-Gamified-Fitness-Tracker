@@ -1,7 +1,7 @@
 /**
  * CoachPage.js
- * The AI Coach — a System-styled chat interface where the user converses
- * with "The System" AI, backed by Claude with real tool access to their data.
+ * The AI Coach — chat interface where the user converses with the ASCEND AI Coach,
+ * backed by LLM tools with real access to user performance and training data.
  */
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
@@ -12,23 +12,26 @@ import api from '../services/api';
 
 function TypingIndicator() {
   return (
-    <div className="flex items-end gap-3 mb-4 animate-in">
-      <div className="w-8 h-8 rounded-full bg-primary/20 border border-primary/40 flex items-center justify-center flex-shrink-0 shadow-[0_0_12px_rgba(225,29,72,0.3)]">
-        <span className="material-symbols-outlined text-primary text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>
+    <div className="flex items-end gap-2.5 mb-4 animate-in">
+      <div className="w-8 h-8 rounded-full bg-[#1B4D3E]/10 flex items-center justify-center flex-shrink-0 text-[#1B4D3E]">
+        <span
+          className="material-symbols-outlined text-sm"
+          style={{ fontVariationSettings: "'FILL' 1" }}
+        >
           psychology
         </span>
       </div>
-      <div className="glass-panel px-4 py-3 rounded-2xl rounded-bl-sm max-w-[80%] border border-primary/20">
+      <div className="bg-white border border-[#E9ECEF] px-4 py-3 rounded-2xl rounded-bl-sm shadow-sm">
         <div className="flex gap-1 items-center h-4">
-          {[0, 1, 2].map(i => (
+          {[0, 1, 2].map((i) => (
             <div
               key={i}
-              className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce"
+              className="w-1.5 h-1.5 rounded-full bg-[#1B4D3E] animate-bounce"
               style={{ animationDelay: `${i * 0.15}s`, animationDuration: '0.8s' }}
             />
           ))}
-          <span className="font-label-system text-[9px] text-primary-container tracking-[0.15em] ml-2 uppercase animate-pulse">
-            SCANNING DATA...
+          <span className="text-[10px] font-semibold text-neutral-400 tracking-wider ml-2 uppercase">
+            Analyzing data...
           </span>
         </div>
       </div>
@@ -43,61 +46,38 @@ function MessageBubble({ message }) {
 
   if (isUser) {
     return (
-      <div className="flex justify-end mb-4 animate-in">
-        <div
-          className="px-4 py-3 rounded-2xl rounded-br-sm max-w-[80%] text-sm font-body-main leading-relaxed"
-          style={{
-            background: 'linear-gradient(135deg, rgba(225,29,72,0.25) 0%, rgba(157,23,77,0.20) 100%)',
-            border: '1px solid rgba(225,29,72,0.3)',
-            color: 'var(--color-on-surface)',
-          }}
-        >
+      <div className="flex justify-end mb-3 animate-in">
+        <div className="px-4 py-2.5 rounded-2xl rounded-br-sm max-w-[82%] text-xs font-medium leading-relaxed bg-[#1B4D3E] text-white shadow-sm">
           {message.content}
         </div>
       </div>
     );
   }
 
-  // System (assistant) message — styled as holographic panel
+  // Assistant message
   return (
-    <div className="flex items-end gap-3 mb-4 animate-in">
-      {/* System avatar */}
-      <div className="w-8 h-8 rounded-full bg-primary/20 border border-primary/40 flex items-center justify-center flex-shrink-0 flex-shrink-0 shadow-[0_0_12px_rgba(225,29,72,0.3)]">
-        <span className="material-symbols-outlined text-primary text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>
+    <div className="flex items-end gap-2.5 mb-4 animate-in">
+      <div className="w-8 h-8 rounded-full bg-[#1B4D3E]/10 flex items-center justify-center flex-shrink-0 text-[#1B4D3E]">
+        <span
+          className="material-symbols-outlined text-sm"
+          style={{ fontVariationSettings: "'FILL' 1" }}
+        >
           psychology
         </span>
       </div>
-      <div
-        className="px-4 py-3 rounded-2xl rounded-bl-sm max-w-[82%]"
-        style={{
-          background: 'linear-gradient(135deg, rgba(15,20,40,0.95) 0%, rgba(20,28,55,0.90) 100%)',
-          border: '1px solid rgba(59,130,246,0.25)',
-          boxShadow: '0 0 20px rgba(59,130,246,0.08), inset 0 1px 0 rgba(255,255,255,0.05)',
-        }}
-      >
-        {/* System label */}
-        <div className="font-label-system text-[9px] text-blue-400/70 tracking-[0.2em] uppercase mb-2">
-          ▸ THE SYSTEM
+      <div className="bg-white border border-[#E9ECEF] px-4 py-3 rounded-2xl rounded-bl-sm max-w-[85%] shadow-sm">
+        <div className="text-[10px] font-bold text-[#1B4D3E] tracking-wider uppercase mb-1.5">
+          ASCEND COACH
         </div>
-        {/* Message text — pre-wrap to preserve line breaks from Claude */}
-        <div
-          className="text-sm font-body-main leading-relaxed whitespace-pre-wrap"
-          style={{ color: 'rgba(220,230,255,0.9)' }}
-        >
+        <div className="text-xs text-neutral-800 leading-relaxed whitespace-pre-wrap font-sans">
           {message.content}
         </div>
-        {/* Show tools used if any */}
         {message.toolsUsed && message.toolsUsed.length > 0 && (
-          <div className="mt-2 pt-2 border-t border-blue-400/10 flex flex-wrap gap-1">
-            {message.toolsUsed.map(tool => (
+          <div className="mt-2.5 pt-2 border-t border-[#E9ECEF] flex flex-wrap gap-1">
+            {message.toolsUsed.map((tool) => (
               <span
                 key={tool}
-                className="text-[9px] font-label-system tracking-wider px-2 py-0.5 rounded-full"
-                style={{
-                  background: 'rgba(59,130,246,0.12)',
-                  color: 'rgba(96,165,250,0.8)',
-                  border: '1px solid rgba(59,130,246,0.2)',
-                }}
+                className="text-[9px] font-mono tracking-wider px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-600 border border-neutral-200"
               >
                 ⚡ {tool.replace(/_/g, ' ')}
               </span>
@@ -112,11 +92,11 @@ function MessageBubble({ message }) {
 // ─── Suggested Prompts ────────────────────────────────────────────────────────
 
 const SUGGESTED_PROMPTS = [
-  "What should I train today based on my stats?",
-  "How close am I to ranking up?",
-  "What are my weakest stats and how do I fix them?",
-  "Give me a workout plan for this week.",
-  "How is my current streak?",
+  'What should I train today based on my stats?',
+  'How close am I to ranking up?',
+  'What are my weakest attributes and how do I fix them?',
+  'Give me a personalized workout recommendation.',
+  'How is my current consistency and streak?',
 ];
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
@@ -130,45 +110,47 @@ export default function CoachPage() {
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
 
-  // Scroll to bottom whenever messages change
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isLoading]);
 
-  const sendMessage = useCallback(async (text) => {
-    const trimmed = (text || input).trim();
-    if (!trimmed || isLoading) return;
+  const sendMessage = useCallback(
+    async (text) => {
+      const trimmed = (text || input).trim();
+      if (!trimmed || isLoading) return;
 
-    setInput('');
-    setError(null);
+      setInput('');
+      setError(null);
 
-    const userMessage = { role: 'user', content: trimmed };
-    const updatedMessages = [...messages, userMessage];
-    setMessages(updatedMessages);
-    setIsLoading(true);
+      const userMessage = { role: 'user', content: trimmed };
+      const updatedMessages = [...messages, userMessage];
+      setMessages(updatedMessages);
+      setIsLoading(true);
 
-    try {
-      // Build the message array for the API — only role + content (not toolsUsed)
-      const apiMessages = updatedMessages.map(m => ({
-        role: m.role,
-        content: m.content,
-      }));
+      try {
+        const apiMessages = updatedMessages.map((m) => ({
+          role: m.role,
+          content: m.content,
+        }));
 
-      const result = await api.chatCoach(apiMessages);
+        const result = await api.chatCoach(apiMessages);
 
-      const assistantMessage = {
-        role: 'assistant',
-        content: result.reply,
-        toolsUsed: result.tools_used || [],
-      };
-      setMessages(prev => [...prev, assistantMessage]);
-    } catch (err) {
-      const errorMsg = err.data?.detail || err.message || 'The System is temporarily unreachable.';
-      setError(errorMsg);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [input, messages, isLoading]);
+        const assistantMessage = {
+          role: 'assistant',
+          content: result.reply,
+          toolsUsed: result.tools_used || [],
+        };
+        setMessages((prev) => [...prev, assistantMessage]);
+      } catch (err) {
+        const errorMsg =
+          err.data?.detail || err.message || 'AI Coach service is temporarily unavailable.';
+        setError(errorMsg);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [input, messages, isLoading]
+  );
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -178,94 +160,65 @@ export default function CoachPage() {
   };
 
   return (
-    <div
-      className="flex flex-col"
-      style={{ height: 'calc(100vh - 10rem)', minHeight: '500px' }}
-    >
+    <div className="flex flex-col h-[calc(100dvh-12rem)] min-h-[460px]">
       {/* Header */}
-      <div className="pt-4 pb-3 px-1 flex-shrink-0">
-        <div className="flex items-center gap-3 mb-1">
-          <div
-            className="w-10 h-10 rounded-full flex items-center justify-center"
-            style={{
-              background: 'radial-gradient(circle, rgba(225,29,72,0.3) 0%, rgba(157,23,77,0.1) 100%)',
-              border: '1px solid rgba(225,29,72,0.4)',
-              boxShadow: '0 0 20px rgba(225,29,72,0.25)',
-            }}
-          >
+      <div className="pb-3 flex-shrink-0 border-b border-[#E9ECEF]">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[#1B4D3E]/10 flex items-center justify-center text-[#1B4D3E]">
             <span
-              className="material-symbols-outlined text-primary text-xl"
+              className="material-symbols-outlined text-2xl"
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               psychology
             </span>
           </div>
           <div>
-            <h1 className="font-monarch-display text-base text-primary tracking-widest uppercase crimson-text-glow">
-              THE SYSTEM
+            <h1 className="text-sm font-bold text-neutral-900 uppercase tracking-wide">
+              ASCEND AI Coach
             </h1>
-            <p className="font-label-system text-[9px] text-on-surface-variant tracking-[0.15em] uppercase">
-              AI Coach · Tool Access Enabled
+            <p className="text-[11px] text-neutral-500 font-medium">
+              Performance Intelligence & Training Guidance
             </p>
           </div>
           {/* Status badge */}
-          <div className="ml-auto flex items-center gap-1.5">
-            <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="font-label-system text-[9px] text-emerald-400/80 tracking-widest uppercase">Online</span>
+          <div className="ml-auto flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200">
+            <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wider">
+              Online
+            </span>
           </div>
         </div>
-        {/* Separator line */}
-        <div className="h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent mt-3" />
       </div>
 
       {/* Messages Area */}
-      <div className="flex-1 overflow-y-auto px-1 py-2" id="coach-messages">
+      <div className="flex-1 overflow-y-auto py-3 space-y-1" id="coach-messages">
         {/* Empty state / suggested prompts */}
         {messages.length === 0 && !isLoading && (
-          <div className="pt-4 pb-6 animate-in">
-            <div
-              className="glass-panel rounded-xl p-4 mb-5 text-center mx-2"
-              style={{
-                background: 'linear-gradient(135deg, rgba(15,20,40,0.95) 0%, rgba(20,28,55,0.90) 100%)',
-                border: '1px solid rgba(59,130,246,0.2)',
-                boxShadow: '0 0 30px rgba(59,130,246,0.05)',
-              }}
-            >
-              <div className="font-label-system text-[9px] text-blue-400/60 tracking-[0.2em] uppercase mb-2">
-                ▸ SYSTEM INITIALISED
+          <div className="pt-2 pb-4 animate-in">
+            <div className="app-card p-4 mb-4 text-center">
+              <div className="text-[10px] font-bold text-[#1B4D3E] tracking-wider uppercase mb-1">
+                Intelligence Engine Ready
               </div>
-              <p className="text-sm font-body-main text-on-surface-variant leading-relaxed">
-                Hunter <span className="text-primary font-semibold">{user?.username}</span>, 
-                I have access to your profile, combat history, and active quests. Ask me anything.
+              <p className="text-xs text-neutral-600 leading-relaxed">
+                Welcome, <span className="font-bold text-neutral-900">{user?.username}</span>. I
+                have real-time access to your fitness attributes, workout history, and active quests.
+                Ask for advice or training analysis.
               </p>
             </div>
 
-            <p className="font-label-system text-[9px] text-on-surface-variant tracking-widest uppercase text-center mb-3">
-              Suggested Commands
+            <p className="text-[10px] font-bold text-neutral-400 tracking-wider uppercase text-center mb-2.5">
+              Suggested Prompts
             </p>
-            <div className="flex flex-col gap-2 mx-2">
+            <div className="flex flex-col gap-1.5">
               {SUGGESTED_PROMPTS.map((prompt, i) => (
                 <button
                   key={i}
                   id={`suggested-prompt-${i}`}
                   onClick={() => sendMessage(prompt)}
-                  className="text-left px-4 py-2.5 rounded-xl text-sm font-body-main transition-all duration-200"
-                  style={{
-                    background: 'rgba(225,29,72,0.06)',
-                    border: '1px solid rgba(225,29,72,0.15)',
-                    color: 'rgba(220,220,240,0.8)',
-                  }}
-                  onMouseEnter={e => {
-                    e.currentTarget.style.background = 'rgba(225,29,72,0.12)';
-                    e.currentTarget.style.borderColor = 'rgba(225,29,72,0.3)';
-                  }}
-                  onMouseLeave={e => {
-                    e.currentTarget.style.background = 'rgba(225,29,72,0.06)';
-                    e.currentTarget.style.borderColor = 'rgba(225,29,72,0.15)';
-                  }}
+                  className="text-left px-3.5 py-2.5 rounded-xl text-xs text-neutral-700 bg-white border border-[#E9ECEF] hover:border-[#1B4D3E] hover:bg-[#F8F9FA] transition-all flex items-center gap-2 shadow-sm"
                 >
-                  <span className="text-primary/60 mr-2">›</span>
-                  {prompt}
+                  <span className="text-[#1B4D3E] font-bold text-sm">›</span>
+                  <span>{prompt}</span>
                 </button>
               ))}
             </div>
@@ -282,74 +235,46 @@ export default function CoachPage() {
 
         {/* Error state */}
         {error && (
-          <div className="mx-2 mb-4 px-4 py-3 rounded-xl text-sm font-body-main animate-in"
-            style={{
-              background: 'rgba(220,38,38,0.1)',
-              border: '1px solid rgba(220,38,38,0.25)',
-              color: 'rgba(252,165,165,0.9)',
-            }}
-          >
-            <span className="font-label-system text-[9px] tracking-wider uppercase text-red-400/70 block mb-1">
-              System Error
-            </span>
+          <div className="mb-3 px-4 py-2.5 rounded-xl text-xs bg-red-50 border border-red-200 text-[#FA5252] animate-in">
+            <span className="font-bold block mb-0.5">Connection Notice</span>
             {error}
           </div>
         )}
 
-        {/* Scroll anchor */}
         <div ref={bottomRef} />
       </div>
 
       {/* Input Area */}
-      <div className="flex-shrink-0 pt-3 pb-1">
-        <div
-          className="flex items-end gap-2 rounded-2xl p-2"
-          style={{
-            background: 'rgba(10,14,26,0.8)',
-            border: '1px solid rgba(225,29,72,0.2)',
-            boxShadow: '0 0 20px rgba(225,29,72,0.05)',
-          }}
-        >
+      <div className="flex-shrink-0 pt-2 pb-1 border-t border-[#E9ECEF]">
+        <div className="flex items-end gap-2 bg-white border border-[#CED4DA] focus-within:border-[#1B4D3E] focus-within:ring-1 focus-within:ring-[#1B4D3E] rounded-xl p-2 transition-all shadow-sm">
           <textarea
             ref={inputRef}
             id="coach-input"
             value={input}
-            onChange={e => {
+            onChange={(e) => {
               setInput(e.target.value);
-              // Auto-resize
               e.target.style.height = 'auto';
-              e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px';
+              e.target.style.height = Math.min(e.target.scrollHeight, 100) + 'px';
             }}
             onKeyDown={handleKeyDown}
-            placeholder="Transmit command to The System..."
+            placeholder="Ask your AI coach a question..."
             disabled={isLoading}
             rows={1}
-            className="flex-1 resize-none bg-transparent outline-none text-sm font-body-main px-2 py-1 disabled:opacity-50"
-            style={{
-              color: 'rgba(220,230,255,0.9)',
-              maxHeight: '120px',
-              lineHeight: '1.5',
-            }}
+            className="flex-1 resize-none bg-transparent outline-none text-xs text-neutral-900 px-1 py-1 disabled:opacity-50"
+            style={{ maxHeight: '100px', lineHeight: '1.4' }}
           />
           <button
             id="coach-send-btn"
             onClick={() => sendMessage()}
             disabled={!input.trim() || isLoading}
-            className="flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center transition-all duration-200 disabled:opacity-30"
-            style={{
-              background: input.trim() && !isLoading
-                ? 'linear-gradient(135deg, rgba(225,29,72,0.8) 0%, rgba(157,23,77,0.8) 100%)'
-                : 'rgba(255,255,255,0.05)',
-              border: '1px solid rgba(225,29,72,0.3)',
-            }}
+            aria-label="Send Message"
+            className="flex-shrink-0 w-8 h-8 rounded-lg bg-[#1B4D3E] hover:bg-[#153e32] text-white flex items-center justify-center transition-colors disabled:opacity-30 disabled:hover:bg-[#1B4D3E]"
           >
-            <span className="material-symbols-outlined text-white text-base">
-              send
-            </span>
+            <span className="material-symbols-outlined text-sm">send</span>
           </button>
         </div>
-        <p className="font-label-system text-[8px] text-on-surface-variant/40 tracking-wider text-center mt-2">
-          ENTER to send · SHIFT+ENTER for new line
+        <p className="text-[10px] text-neutral-400 text-center mt-1.5">
+          Press Enter to send · Shift+Enter for new line
         </p>
       </div>
     </div>

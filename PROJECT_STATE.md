@@ -113,15 +113,16 @@ The core nutrition tracking engine has recently been implemented (`specs/001-nut
   - **Athlete Network & Search:** Interactive athlete search bar, pending friend request cards with Accept/Decline actions, and training partner list with card inspection trigger.
   - **Athlete Profile Card Inspector (`HunterCardModal.js`):** Modernized sports science identity card with 6 core attribute wells, streak/XP footer, and HTML5 canvas PNG generation & clipboard copy.
   - **Verification:** `npm run build` completed with exit code 0 (`Compiled successfully`, 0 warnings, gzipped JS `218.75 kB`, CSS `10.5 kB`). `backend/venv/Scripts/python.exe backend/manage.py test nutrition` completed with exit code 0 (20/20 tests passed).
+- `[Verified: 2026-11-08]` **Phase 2G AI Coach Modernization (Visual Modernization Complete):**
+  - **AI Coach Interface (`CoachPage.js`):** Modernized chat header with `#1B4D3E` forest green icon container and emerald online badge, left-aligned coach cards with tool attribution chips (`⚡ get stats`), right-aligned forest green user bubbles, animated typing indicator with pulsing data dots, welcome introduction card, suggested prompt buttons, and clean docked input area with auto-resizing textarea.
+  - **Verification:** `npm run build` completed with exit code 0 (`Compiled successfully`, 0 warnings, gzipped JS `218.32 kB`, CSS `10.41 kB`). `backend/venv/Scripts/python.exe backend/manage.py test nutrition` completed with exit code 0 (20/20 tests passed).
 
 ---
 
 ## 5. Work in Progress (Uncommitted Working Tree State)
 
-`[In Progress]` The following files represent working tree modifications for Phase 2F:
-- `frontend/src/pages/AchievementsPage.js` (Achievements & Milestones modernization)
-- `frontend/src/pages/SocialPage.js` (Community & Leaderboard modernization)
-- `frontend/src/components/HunterCardModal.js` (Athlete identity card modal modernization)
+`[In Progress]` The following files represent working tree modifications for Phase 2G:
+- `frontend/src/pages/CoachPage.js` (AI Coach & Directive Chat modernization)
 
 ---
 
@@ -129,18 +130,18 @@ The core nutrition tracking engine has recently been implemented (`specs/001-nut
 
 1. `[Resolved: 2026-11-08]` **ESLint Build Warnings (`frontend/src/pages/ExerciseLibraryPage.js`):**
    - Cleaned up unused variables and hook dependencies. Production build runs with zero warnings.
-2. `[Verified]` **Business Logic in Serializer:**
+2. `[Resolved: 2026-11-08]` **Legacy Screen Styling:**
+   - 100% of application pages and modals (`AppLayout`, `DashboardPage`, `NutritionPage`, `TemplatesPage`, `ExerciseLibraryPage`, `HistoryPage`, `ActiveWorkoutPage`, `AchievementsPage`, `SocialPage`, `HunterCardModal`, `CoachPage`) have been successfully modernized into the clean light sports science design system.
+3. `[Verified]` **Business Logic in Serializer:**
    - `WorkoutSessionFinishSerializer.update` handles XP math, streak updates, and achievement evaluation. Needs decoupling into `workouts/services.py` (logged in ADR-004).
-3. `[Verified]` **In-Memory Leaderboard Aggregation:**
+4. `[Verified]` **In-Memory Leaderboard Aggregation:**
    - `social/views.py:LeaderboardView` loops across all users in memory rather than using database-level `annotate(Sum('sessions__xp_earned'))`. Needs optimization when scaling.
-4. `[Verified]` **Remaining Legacy Screen Styling:**
-   - Feature pages (`CoachPage.js`) still references legacy dark classes and is scheduled for the final visual migration increment.
 
 ---
 
 ## 7. Pending Architectural & Design Decisions
 
-- `[Verified]` **ADR-003 (Visual Modernization Tokens):** Implemented across Shell, Dashboard, Nutrition, Routines, Codex, History, Active Workout, Achievements, and Social (`#F8F9FA` canvas, `#1B4D3E` forest green, Purple/Yellow/Coral/Azure macro tokens, 5-step heatmap green scale).
+- `[Completed: 2026-11-08]` **ADR-003 (Visual Modernization Tokens):** Fully implemented across 100% of frontend routes and modals (`#F8F9FA` canvas, `#1B4D3E` forest green, Purple/Yellow/Coral/Azure semantic nutrition tokens, 5-step heatmap green scale).
 - `[Proposed]` **ADR-004 (Workout Service Layer Extraction):** Approval to extract finish session logic from `WorkoutSessionFinishSerializer` into `workouts/services.py`.
 - `[Blocked]` **UI/UX Skill Ingestion:** Awaiting project owner to provide the custom UI/UX design skill to govern component-level visual implementation.
 
@@ -148,6 +149,6 @@ The core nutrition tracking engine has recently been implemented (`specs/001-nut
 
 ## 8. Current Priorities & Next Steps
 
-1. **Phases 1, 2A, 2B, 2C, 2D, 2E & 2F Complete:** Mobile shell foundation, `DashboardPage` (Overview), `NutritionPage` (Nutrition & Fuel), `TemplatesPage` (Routines), `ExerciseLibraryPage` (Codex), `HistoryPage` (History), `ActiveWorkoutPage` (Active Workout), `AchievementsPage` (Achievements), and `SocialPage` (Community) modernized, ESLint clean, and build verified.
-2. **Next Step — Phase 2G Planning & Approval:** Plan the modernization of `CoachPage.js` (AI Coach & Directive Chat).
+1. **Phases 1 & 2 Complete (Full Visual Modernization):** Every page, modal, navigation component, and shell in the ASCEND frontend has been completely migrated to the modern light sports science design system with zero build warnings and passing regression test suites.
+2. **Next Recommended Increment:** Backend optimization per ADR-004 (Workout service layer extraction) or performance optimization of leaderboard query aggregation.
 3. **Continuous Verification:** Maintain zero regressions on existing backend test suites and frontend production builds.
