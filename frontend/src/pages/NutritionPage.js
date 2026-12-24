@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import api from '../services/api';
 import DailyTotalsCard from '../components/nutrition/DailyTotalsCard';
 import MealSection from '../components/nutrition/MealSection';
@@ -11,9 +11,19 @@ export default function NutritionPage() {
   const [selectedDate, setSelectedDate] = useState(() => {
     return new Date().toISOString().split('T')[0];
   });
-  const [dayData, setDayData] = useState(null);
-  const [history, setHistory] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [nutrition, setNutrition] = useState(null);
+  const [entryRecovery, setEntryRecovery] = useState(null);
+  const activeLoads = useRef(null);
+  const pendingRecovery = useRef(null);
+  const dateLabelRef = useRef(null);
+  const historyHeadingRef = useRef(null);
+  const selectedNutrition = nutrition?.date === selectedDate ? nutrition : null;
+  const day = selectedNutrition?.day;
+  const dayData = day?.data;
+  const loading = day?.loading ?? true;
+  const loadError = day?.error;
+  const trend = selectedNutrition?.history;
+  const history = trend?.data ?? [];
 
   // Modals state
   const [searchModalOpen, setSearchModalOpen] = useState(false);
@@ -21,25 +31,65 @@ export default function NutritionPage() {
   const [customFoodModalOpen, setCustomFoodModalOpen] = useState(false);
   const [customFoodInitialQuery, setCustomFoodInitialQuery] = useState('');
 
-  const fetchData = useCallback(async () => {
-    try {
-      setLoading(true);
-      const [dayRes, histRes] = await Promise.all([
-        api.getDayNutrition(selectedDate),
-        api.getNutritionHistory(7),
-      ]);
-      setDayData(dayRes);
-      setHistory(histRes || []);
-    } catch (err) {
-      console.error('Failed to load nutrition data:', err);
-    } finally {
-      setLoading(false);
+  const fetchSection = useCallback(async (section, requestedDate) => {
+    const active = activeLoads.current;
+    if (!active) return;
+
+    const date = requestedDate ?? active.date;
+    const request = Symbol();
+    const visible = date === active.date;
+    if (visible) active[section] = request;
+    const recovery = section === 'day' && pendingRecovery.current?.date === date
+      ? pendingRecovery.current
+      : null;
+    if (recovery) {
+      recovery.request = request;
+      setEntryRecovery({ date, failed: false });
     }
-  }, [selectedDate]);
+
+    const updateSection = (next) => {
+      if (!visible || activeLoads.current !== active || active[section] !== request) return;
+
+      setNutrition((previous) => {
+        const current = previous?.date === date ? previous : { date };
+        return { ...current, [section]: { ...current[section], ...next } };
+      });
+    };
+    const finishRecovery = (failed) => {
+      if (!activeLoads.current || !recovery || pendingRecovery.current !== recovery || recovery.request !== request) return;
+
+      if (!failed) pendingRecovery.current = null;
+      setEntryRecovery(failed ? { date, failed: true } : null);
+    };
+
+    updateSection({ loading: true, error: false });
+    try {
+      const data = await (section === 'day' ? api.getDayNutrition(date) : api.getNutritionHistory(7));
+      updateSection({ data, loading: false });
+      finishRecovery(!data?.summary);
+    } catch {
+      updateSection({ loading: false, error: true });
+      finishRecovery(true);
+    }
+  }, []);
+
+  const fetchData = useCallback((date) => {
+    fetchSection('history');
+    return fetchSection('day', date);
+  }, [fetchSection]);
+
+  const handleEntryLogged = (date, needsRecovery = false) => {
+    if (needsRecovery) pendingRecovery.current = { date };
+    return fetchData(date);
+  };
 
   useEffect(() => {
+    activeLoads.current = { date: selectedDate };
     fetchData();
-  }, [fetchData]);
+    return () => {
+      activeLoads.current = null;
+    };
+  }, [selectedDate, fetchData]);
 
   const handleDateChange = (daysDelta) => {
     const current = new Date(selectedDate);
@@ -80,6 +130,7 @@ export default function NutritionPage() {
     month: 'short',
     day: 'numeric',
   });
+  const summary = dayData?.summary;
 
   return (
     <div className="space-y-4 pb-6 text-neutral-800">
@@ -91,7 +142,7 @@ export default function NutritionPage() {
             calendar_today
           </span>
           <div className="min-w-0">
-            <span className="text-xs font-bold text-neutral-900 truncate block">
+            <span ref={dateLabelRef} tabIndex={-1} className="text-xs font-bold text-neutral-900 truncate block">
               {formattedDate}
             </span>
             {isToday && (
@@ -131,25 +182,69 @@ export default function NutritionPage() {
         </div>
       </section>
 
-      {loading && !dayData ? (
-        <div className="py-16 text-center">
-          <div className="w-8 h-8 border-3 border-brand-forest border-t-transparent rounded-full animate-spin mx-auto mb-2.5" />
-          <p className="text-xs text-neutral-500">Loading daily nutrition...</p>
+      {/* ── Search Modal and Save Status ── */}
+      <FoodSearchModal
+        isOpen={searchModalOpen}
+        onClose={() => setSearchModalOpen(false)}
+        initialMeal={activeMealSlot}
+        onEntryLogged={handleEntryLogged}
+        entryRecovery={entryRecovery}
+        onRetryEntryRecovery={() => {
+          if (!searchModalOpen) dateLabelRef.current.focus({ preventScroll: true });
+          fetchSection('day', entryRecovery.date);
+        }}
+        onOpenCustomFood={handleOpenCustomFood}
+      />
+
+      {loading && (
+        <p role="status" className="app-card p-4 text-pretty text-xs text-neutral-600">
+          Loading daily nutrition…
+        </p>
+      )}
+
+      {loadError && (
+        <div className="app-card flex flex-wrap items-center justify-between gap-3 p-4">
+          <p role="alert" className="text-pretty text-xs font-medium text-rose-700">
+            Could not load nutrition for {formattedDate}. {summary && 'Showing the last loaded values. '}
+            {entryRecovery?.date !== selectedDate && 'Retry to reload your daily log.'}
+          </p>
+          {entryRecovery?.date !== selectedDate && (
+            <button
+              type="button"
+              onClick={() => {
+                dateLabelRef.current.focus({ preventScroll: true });
+                fetchSection('day');
+              }}
+              className="rounded-xl bg-brand-forest px-4 py-2.5 text-xs font-semibold text-white hover:bg-brand-forest-dark focus-visible:ring-2 focus-visible:ring-brand-forest focus-visible:ring-offset-2"
+            >
+              Retry
+            </button>
+          )}
         </div>
-      ) : (
+      )}
+
+      {!loading && !loadError && !summary && (
+        <p role="status" className="app-card p-4 text-pretty text-xs text-neutral-600">
+          No nutrition data is available for {formattedDate}. Choose another date to view its log.
+        </p>
+      )}
+
+      {summary && (
         <>
           {/* ── Daily Totals Gauges (Purple, Yellow, Coral) ── */}
           <DailyTotalsCard
-            summary={dayData?.summary}
-            isLegacy={dayData?.is_legacy}
+            summary={summary}
+            isLegacy={dayData.is_legacy}
           />
 
           {/* ── Hydration Tracker (Azure Blue) ── */}
-          <WaterReservoirCard
-            waterMl={dayData?.summary?.water_ml || 0}
-            waterTargetMl={dayData?.summary?.water_target_ml || 3000}
-            onAddWater={handleAddWater}
-          />
+          {summary.water_ml != null && summary.water_target_ml != null && (
+            <WaterReservoirCard
+              waterMl={summary.water_ml}
+              waterTargetMl={summary.water_target_ml}
+              onAddWater={handleAddWater}
+            />
+          )}
 
           {/* ── Meal Logs Breakdown (Single Column Mobile) ── */}
           <section className="space-y-3">
@@ -203,57 +298,71 @@ export default function NutritionPage() {
 
           {/* ── Core 10 Micronutrients & Limits ── */}
           <Core10Card coreNutrients={dayData?.core_nutrients} />
-
-          {/* ── 7-Day Consistency Trend ── */}
-          {history.length > 0 && (
-            <section className="app-card p-4 space-y-3">
-              <h3 className="text-xs font-semibold tracking-wider text-neutral-700 uppercase">
-                7-Day Caloric Trend
-              </h3>
-              <div className="grid grid-cols-7 gap-1.5 text-center">
-                {history.map((day, idx) => {
-                  const dateObj = new Date(day.date + 'T00:00:00');
-                  const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'narrow' });
-                  const isTodayCol = day.date === selectedDate;
-                  const cals = day.calories || 0;
-                  const height = Math.min(Math.round((cals / 2500) * 100), 100);
-
-                  return (
-                    <div
-                      key={idx}
-                      onClick={() => setSelectedDate(day.date)}
-                      className={`cursor-pointer p-1.5 rounded-xl border transition-all ${
-                        isTodayCol
-                          ? 'bg-brand-forest-soft border-brand-forest/40 shadow-sm'
-                          : 'bg-[#F8F9FA] border-app-border hover:bg-neutral-100'
-                      }`}
-                      title={`${day.date}: ${cals} kcal`}
-                    >
-                      <div className="h-14 flex flex-col justify-end items-center mb-1">
-                        <div
-                          className="w-full bg-brand-forest rounded-sm transition-all duration-300"
-                          style={{ height: `${Math.max(8, height)}%` }}
-                        />
-                      </div>
-                      <span className="text-[10px] text-neutral-500 font-semibold block">{dayName}</span>
-                      <span className="text-[9px] text-neutral-800 font-bold block tabular-nums">{cals}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          )}
         </>
       )}
 
-      {/* ── Search Modal ── */}
-      <FoodSearchModal
-        isOpen={searchModalOpen}
-        onClose={() => setSearchModalOpen(false)}
-        initialMeal={activeMealSlot}
-        onEntryLogged={fetchData}
-        onOpenCustomFood={handleOpenCustomFood}
-      />
+      {/* ── 7-Day Consistency Trend ── */}
+      <section className="app-card p-4 space-y-3">
+        <h3 ref={historyHeadingRef} tabIndex={-1} className="text-balance text-xs font-semibold tracking-wider text-neutral-700 uppercase">
+          7-Day Caloric Trend
+        </h3>
+        {trend?.loading && (
+          <p role="status" className="text-pretty text-xs text-neutral-600">Loading nutrition history…</p>
+        )}
+        {trend?.error && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p role="alert" className="text-pretty text-xs font-medium text-rose-700">
+              Could not load the 7-day caloric trend. {history.length > 0 && 'Showing the last loaded trend.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                historyHeadingRef.current.focus({ preventScroll: true });
+                fetchSection('history');
+              }}
+              className="rounded-xl bg-brand-forest px-4 py-2.5 text-xs font-semibold text-white hover:bg-brand-forest-dark focus-visible:ring-2 focus-visible:ring-brand-forest focus-visible:ring-offset-2"
+            >
+              Retry history
+            </button>
+          </div>
+        )}
+        {trend && !trend.loading && !trend.error && history.length === 0 && (
+          <p className="text-pretty text-xs text-neutral-600">Log food to start seeing your caloric trend.</p>
+        )}
+        {history.length > 0 && (
+          <div className="grid grid-cols-7 gap-1.5 text-center">
+            {history.map((day, idx) => {
+              const dateObj = new Date(day.date + 'T00:00:00');
+              const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'narrow' });
+              const isTodayCol = day.date === selectedDate;
+              const cals = day.calories || 0;
+              const height = Math.min(Math.round((cals / 2500) * 100), 100);
+
+              return (
+                <div
+                  key={idx}
+                  onClick={() => setSelectedDate(day.date)}
+                  className={`cursor-pointer p-1.5 rounded-xl border transition-all ${
+                    isTodayCol
+                      ? 'bg-brand-forest-soft border-brand-forest/40 shadow-sm'
+                      : 'bg-[#F8F9FA] border-app-border hover:bg-neutral-100'
+                  }`}
+                  title={`${day.date}: ${cals} kcal`}
+                >
+                  <div className="h-14 flex flex-col justify-end items-center mb-1">
+                    <div
+                      className="w-full bg-brand-forest rounded-sm"
+                      style={{ height: `${Math.max(8, height)}%` }}
+                    />
+                  </div>
+                  <span className="text-[10px] text-neutral-500 font-semibold block">{dayName}</span>
+                  <span className="text-[9px] text-neutral-800 font-bold block tabular-nums">{cals}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {/* ── Custom Food Modal ── */}
       <CustomFoodModal
