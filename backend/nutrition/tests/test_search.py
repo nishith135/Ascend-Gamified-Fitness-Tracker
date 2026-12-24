@@ -90,6 +90,21 @@ class FoodSearchTestCase(TestCase):
         self.assertEqual(entry.grams, 150.0)
         self.assertIsNone(entry.portion)
 
+    def test_create_food_log_entry_with_estimated_grams(self):
+        url = reverse("food-entry-create")
+        payload = {
+            "food_id": self.banana.id,
+            "meal": "breakfast",
+            "grams": 100.0,
+            "amount_method": "estimated",
+        }
+        response = self.client.post(url, payload, format="json")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+        entry = FoodLogEntry.objects.get(id=response.data["id"])
+        self.assertEqual(entry.amount_method, "estimated")
+        self.assertIs(response.json()["is_approximate"], True)
+
     def test_anonymous_search_miss_logging(self):
         """Zero-result searches must be recorded anonymously in FoodSearchMiss."""
         url = reverse("food-search")
