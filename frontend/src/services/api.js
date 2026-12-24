@@ -9,9 +9,15 @@ class ApiService {
   constructor() {
     this.accessToken = localStorage.getItem('access_token');
     this.refreshToken = localStorage.getItem('refresh_token');
+    this.session = { refreshPromise: null, refreshGeneration: 0 };
   }
 
   setTokens(access, refresh) {
+    this.session = { refreshPromise: null, refreshGeneration: 0 };
+    this.storeTokens(access, refresh);
+  }
+
+  storeTokens(access, refresh) {
     this.accessToken = access;
     this.refreshToken = refresh;
     localStorage.setItem('access_token', access);
@@ -19,6 +25,7 @@ class ApiService {
   }
 
   clearTokens() {
+    this.session = { refreshPromise: null, refreshGeneration: 0 };
     this.accessToken = null;
     this.refreshToken = null;
     localStorage.removeItem('access_token');
@@ -27,13 +34,15 @@ class ApiService {
 
   async request(endpoint, options = {}) {
     const url = `${API_BASE}${endpoint}`;
+    const { session, accessToken } = this;
+    const { refreshGeneration } = session;
     const headers = {
       'Content-Type': 'application/json',
       ...options.headers,
     };
 
-    if (this.accessToken) {
-      headers['Authorization'] = `Bearer ${this.accessToken}`;
+    if (accessToken) {
+      headers['Authorization'] = `Bearer ${accessToken}`;
     }
 
     let response = await fetch(url, {
@@ -41,12 +50,19 @@ class ApiService {
       headers,
     });
 
-    // If 401, try refreshing the token
-    if (response.status === 401 && this.refreshToken) {
-      const refreshed = await this.tryRefreshToken();
-      if (refreshed) {
-        headers['Authorization'] = `Bearer ${this.accessToken}`;
-        response = await fetch(url, { ...options, headers });
+    if (response.status === 401 && session === this.session && this.refreshToken) {
+      // A late 401 can reuse tokens already refreshed for this session.
+      if (!session.refreshPromise && refreshGeneration === session.refreshGeneration) {
+        session.refreshPromise = this.tryRefreshToken(session).finally(() => {
+          session.refreshPromise = null;
+        });
+      }
+      const refreshed = session.refreshPromise ? await session.refreshPromise : true;
+      if (refreshed && session === this.session) {
+        response = await fetch(url, {
+          ...options,
+          headers: { ...headers, Authorization: `Bearer ${this.accessToken}` },
+        });
       }
     }
 
@@ -64,7 +80,7 @@ class ApiService {
     return response.json();
   }
 
-  async tryRefreshToken() {
+  async tryRefreshToken(session) {
     try {
       const response = await fetch(`${API_BASE}/auth/token/refresh/`, {
         method: 'POST',
@@ -72,18 +88,23 @@ class ApiService {
         body: JSON.stringify({ refresh: this.refreshToken }),
       });
 
-      if (!response.ok) {
-        this.clearTokens();
-        return false;
+      if (response.ok) {
+        const data = await response.json();
+        const refresh = data.refresh || this.refreshToken;
+        if (session === this.session && typeof data.access === 'string' && data.access &&
+            typeof refresh === 'string') {
+          this.storeTokens(data.access, refresh);
+          session.refreshGeneration += 1;
+          return true;
+        }
       }
-
-      const data = await response.json();
-      this.setTokens(data.access, data.refresh || this.refreshToken);
-      return true;
     } catch {
-      this.clearTokens();
-      return false;
+      // Network and parsing failures follow the same path as a rejected refresh.
     }
+    if (session === this.session) {
+      this.clearTokens();
+    }
+    return false;
   }
 
   // ─── Auth ──────────────────────────────────────────────────────────────
