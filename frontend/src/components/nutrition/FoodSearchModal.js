@@ -32,6 +32,7 @@ export default function FoodSearchModal({
       setQuery('');
       setResults([]);
       setSelectedFood(null);
+      setIsEstimated(false);
       setHasSearched(false);
       setError('');
     }
@@ -57,6 +58,7 @@ export default function FoodSearchModal({
 
   const handleSelectFood = (food) => {
     setSelectedFood(food);
+    setIsEstimated(false);
     if (food.portions && food.portions.length > 0) {
       setSelectedPortionId(food.portions[0].id);
       setQuantity(1);
@@ -105,13 +107,18 @@ export default function FoodSearchModal({
       setSubmitting(true);
       setError('');
 
+      let amountMethod = selectedPortionId ? 'portion' : 'weighed';
+      if (isEstimated) {
+        amountMethod = 'estimated';
+      }
+
       await api.logFoodEntry({
         food_id: selectedFood.id,
         meal: meal,
         grams: parsedGrams,
         portion_id: selectedPortionId || null,
         quantity: selectedPortionId ? (parseFloat(quantity) || 1) : null,
-        is_approximate: isEstimated,
+        amount_method: amountMethod,
       });
 
       if (onEntryLogged) onEntryLogged();

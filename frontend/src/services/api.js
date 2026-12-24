@@ -284,6 +284,10 @@ class ApiService {
   }
 
   async createFoodEntry(entryData) {
+    return this.logFoodEntry(entryData);
+  }
+
+  async logFoodEntry(entryData) {
     return this.request('/nutrition/entries/', {
       method: 'POST',
       body: JSON.stringify(entryData),
