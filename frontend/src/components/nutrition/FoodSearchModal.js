@@ -4,6 +4,7 @@ import api from '../../services/api';
 export default function FoodSearchModal({
   isOpen,
   onClose,
+  selectedDate,
   initialMeal = 'breakfast',
   onEntryLogged,
   entryRecovery,
@@ -29,14 +30,19 @@ export default function FoodSearchModal({
   const [grams, setGrams] = useState('');
   const [isEstimated, setIsEstimated] = useState(false);
   const [save, setSave] = useState(null);
+  // A successful daily GET cannot tell us which POST created an entry.
+  // Retain uncertain submissions across searches and dialog reopenings.
+  const [uncertainEntries, setUncertainEntries] = useState([]);
+  const entryKey = JSON.stringify([selectedDate, meal, selectedFood?.id, Number(grams)]);
+  const needsConfirmation = uncertainEntries.includes(entryKey);
   const checking = entryRecovery?.failed === false;
   const submitting = save?.pending === true || checking;
   const loggingBlocked = submitting || Boolean(entryRecovery);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    setMeal(initialMeal);
-  }, [initialMeal]);
+    if (isOpen) setMeal(initialMeal);
+  }, [initialMeal, isOpen]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -126,13 +132,10 @@ export default function FoodSearchModal({
   };
 
   const handlePortionChange = (portionId) => {
-    setSelectedPortionId(portionId);
-    if (portionId) {
-      const p = selectedFood.portions.find((item) => String(item.id) === String(portionId));
-      if (p) {
-        setGrams(Math.round(p.gram_weight * quantity));
-      }
-    }
+    const portion = selectedFood.portions.find((item) => String(item.id) === portionId);
+    setSelectedPortionId(portion?.id ?? '');
+    if (portion) setGrams(Math.round(portion.gram_weight * quantity));
+    else setQuantity(1);
   };
 
   const handleQuantityChange = (qty) => {
@@ -149,10 +152,11 @@ export default function FoodSearchModal({
   const handleGramsChange = (val) => {
     setGrams(val);
     setSelectedPortionId('');
+    setQuantity(1);
   };
 
   const handleLogFood = async () => {
-    if (savePending.current || entryRecovery || !selectedFood) return;
+    if (savePending.current || entryRecovery || needsConfirmation || !selectedFood || !selectedDate) return;
 
     const parsedGrams = parseFloat(grams);
     if (!parsedGrams || parsedGrams <= 0) {
@@ -162,7 +166,7 @@ export default function FoodSearchModal({
 
     const dialog = dialogRef.current;
     const foodName = selectedFood.name;
-    const date = new Date().toISOString().split('T')[0];
+    const date = selectedDate;
     savePending.current = true;
     setSave({ pending: true, message: `Saving ${foodName}…` });
     setError('');
@@ -196,6 +200,7 @@ export default function FoodSearchModal({
       }
 
       // A newer daily reload can supersede the first GET. The page owns recovery completion.
+      setUncertainEntries((entries) => [...entries, entryKey]);
       setSave({ failed: true, date, foodName, message: `Could not confirm that ${foodName} was saved.` });
       onEntryLogged?.(date, true);
       return;
@@ -318,7 +323,7 @@ export default function FoodSearchModal({
                   <button
                     onClick={() => {
                       onClose();
-                      if (onOpenCustomFood) onOpenCustomFood(searchResult.query);
+                      if (onOpenCustomFood) onOpenCustomFood(searchResult.query, meal);
                     }}
                     className="px-3.5 py-2 bg-brand-forest hover:bg-brand-forest-dark text-white text-xs font-semibold rounded-xl shadow-sm transition-colors"
                   >
@@ -396,6 +401,7 @@ export default function FoodSearchModal({
                     <button
                       key={m}
                       type="button"
+                      aria-pressed={meal === m}
                       onClick={() => setMeal(m)}
                       className={`py-1.5 text-xs font-semibold rounded-lg capitalize border transition-all ${
                         meal === m
@@ -432,6 +438,7 @@ export default function FoodSearchModal({
                         onChange={(e) => handlePortionChange(e.target.value)}
                         className="w-full px-2.5 py-1.5 bg-white border border-app-border rounded-lg text-neutral-800 text-xs focus:outline-none focus:border-brand-forest"
                       >
+                        <option value="">Exact weight (g)</option>
                         {selectedFood.portions.map((p) => (
                           <option key={p.id} value={p.id}>
                             {p.description} ({p.gram_weight}g)
@@ -448,15 +455,19 @@ export default function FoodSearchModal({
                         type="number"
                         step="0.25"
                         min="0.1"
-                        value={quantity}
+                        disabled={!selectedPortionId}
+                        value={selectedPortionId ? quantity : ''}
                         onChange={(e) => handleQuantityChange(e.target.value)}
-                        placeholder="1"
-                        className="w-full px-2.5 py-1.5 bg-white border border-app-border rounded-lg text-neutral-800 text-xs focus:outline-none focus:border-brand-forest text-right tabular-nums"
+                        placeholder={selectedPortionId ? '1' : '—'}
+                        className="w-full px-2.5 py-1.5 bg-white border border-app-border rounded-lg text-neutral-800 text-xs focus:outline-none focus:border-brand-forest text-right tabular-nums disabled:bg-neutral-100"
                       />
                     </div>
                   </div>
                 )}
 
+                {!selectedPortionId && selectedFood.portions?.length > 0 && (
+                  <p className="text-pretty text-xs text-neutral-600">Choose a portion to enter a quantity.</p>
+                )}
                 <div className="pt-2 border-t border-neutral-200/60">
                   <label htmlFor={`${id}-grams`} className="mb-1 block text-xs font-semibold text-neutral-700">
                     Exact weight (g)
@@ -495,6 +506,24 @@ export default function FoodSearchModal({
                 <p role="alert" className="text-pretty text-xs font-medium text-rose-700">{error}</p>
               )}
 
+              {needsConfirmation && !loggingBlocked && (
+                <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
+                  <p role="status" className="text-pretty text-xs text-amber-900">
+                    This entry may already be saved. Check {meal} on {selectedDate} for {grams} g of {selectedFood.name} before logging it again.
+                  </p>
+                  <button
+                    type="button"
+                    className="rounded-lg border border-amber-300 bg-white px-3 py-2.5 text-xs font-semibold text-amber-900"
+                    onClick={() => {
+                      setUncertainEntries((entries) => entries.filter((key) => key !== entryKey));
+                      setSave(null);
+                    }}
+                  >
+                    I checked and the entry is missing
+                  </button>
+                </div>
+              )}
+
               {/* Action buttons */}
               <div className="flex gap-2 pt-1">
                 <button
@@ -507,7 +536,7 @@ export default function FoodSearchModal({
                 <button
                   type="button"
                   onClick={handleLogFood}
-                  disabled={loggingBlocked || !grams || parseFloat(grams) <= 0}
+                  disabled={loggingBlocked || needsConfirmation || !selectedDate || !grams || parseFloat(grams) <= 0}
                   className="flex-1 py-2 bg-brand-forest hover:bg-brand-forest-dark disabled:bg-neutral-200 disabled:text-neutral-400 text-white font-bold rounded-xl text-xs shadow-sm transition-all"
                 >
                   {submitting ? 'Recording...' : 'Log Food Entry'}

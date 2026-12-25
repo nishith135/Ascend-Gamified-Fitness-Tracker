@@ -4,17 +4,81 @@
  */
 
 const API_BASE = process.env.REACT_APP_API_URL || 'http://localhost:8000/api';
+const SESSION_KEY = 'ascend.session';
+const REFRESH_LOCK = 'ascend.refresh';
+
+function uniqueId() {
+  // Local coordination labels only. Authentication still uses the server's JWTs.
+  return window.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+}
+
+async function withRefreshLock(work) {
+  if (navigator.locks?.request) return navigator.locks.request(REFRESH_LOCK, () => work(() => true));
+
+  // Older browsers: a short lease lets another tab recover if the owner closes.
+  const owner = uniqueId();
+  while (true) {
+    const current = localStorage.getItem(REFRESH_LOCK);
+    if (!current || !(Number(current.split(':')[0]) > Date.now())) {
+      let lease = `${Date.now() + 15000}:${owner}`;
+      localStorage.setItem(REFRESH_LOCK, lease);
+      if (localStorage.getItem(REFRESH_LOCK) === lease) {
+        let active = true;
+        const heartbeat = setInterval(() => {
+          if (!active) return;
+          if (localStorage.getItem(REFRESH_LOCK) === lease) {
+            lease = `${Date.now() + 15000}:${owner}`;
+            localStorage.setItem(REFRESH_LOCK, lease);
+          }
+        }, 5000);
+        let timeoutId;
+        const timeout = new Promise((resolve) => {
+          timeoutId = setTimeout(() => {
+            active = false;
+            resolve(false);
+          }, 30000);
+        });
+        try {
+          return await Promise.race([work(() => active), timeout]);
+        } finally {
+          active = false;
+          clearTimeout(timeoutId);
+          clearInterval(heartbeat);
+          if (localStorage.getItem(REFRESH_LOCK) === lease) localStorage.removeItem(REFRESH_LOCK);
+        }
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
+
+function newSession(id) {
+  return { id, refreshPromise: null, refreshGeneration: 0, refreshKinds: new Map() };
+}
 
 class ApiService {
   constructor() {
     this.accessToken = localStorage.getItem('access_token');
     this.refreshToken = localStorage.getItem('refresh_token');
-    this.session = { refreshPromise: null, refreshGeneration: 0 };
+    this.session = newSession(localStorage.getItem(SESSION_KEY));
   }
 
   setTokens(access, refresh) {
-    this.session = { refreshPromise: null, refreshGeneration: 0 };
+    // Login changes identity. Rotating a token must keep that identity stable.
+    this.session = newSession(uniqueId());
+    localStorage.setItem(SESSION_KEY, this.session.id);
     this.storeTokens(access, refresh);
+  }
+
+  isCurrentSession(session) {
+    return session === this.session && session.id === localStorage.getItem(SESSION_KEY) &&
+      Boolean(this.accessToken && localStorage.getItem('access_token'));
+  }
+
+  ownsStoredTokens(session) {
+    return this.isCurrentSession(session) &&
+      this.accessToken === localStorage.getItem('access_token') &&
+      this.refreshToken === localStorage.getItem('refresh_token');
   }
 
   storeTokens(access, refresh) {
@@ -24,12 +88,16 @@ class ApiService {
     localStorage.setItem('refresh_token', refresh);
   }
 
-  clearTokens() {
-    this.session = { refreshPromise: null, refreshGeneration: 0 };
+  clearTokens({ explicitLogout = false } = {}) {
+    // A user can end their whole login. A failed request only owns its exact pair.
+    if (explicitLogout ? this.isCurrentSession(this.session) : this.ownsStoredTokens(this.session)) {
+      localStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem('access_token');
+      localStorage.removeItem('refresh_token');
+    }
+    this.session = newSession(null);
     this.accessToken = null;
     this.refreshToken = null;
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('refresh_token');
   }
 
   async request(endpoint, options = {}) {
@@ -41,7 +109,7 @@ class ApiService {
       ...options.headers,
     };
 
-    if (accessToken) {
+    if (accessToken && this.isCurrentSession(session)) {
       headers['Authorization'] = `Bearer ${accessToken}`;
     }
 
@@ -50,20 +118,36 @@ class ApiService {
       headers,
     });
 
-    if (response.status === 401 && session === this.session && this.refreshToken) {
-      // A late 401 can reuse tokens already refreshed for this session.
-      if (!session.refreshPromise && refreshGeneration === session.refreshGeneration) {
-        session.refreshPromise = this.tryRefreshToken(session).finally(() => {
-          session.refreshPromise = null;
-        });
+    let recoverySteps = 0;
+    let generationUsed = refreshGeneration;
+    let canRefreshCurrentGeneration = false;
+    while (response.status === 401 && recoverySteps < 4 &&
+      this.isCurrentSession(session) && this.refreshToken) {
+      recoverySteps += 1;
+
+      // A late 401 can first reuse credentials already refreshed by a peer.
+      if (session.refreshGeneration !== generationUsed) {
+        generationUsed = session.refreshGeneration;
+        canRefreshCurrentGeneration = session.refreshKinds.get(generationUsed) === true;
+      } else {
+        // Once a refreshed/adopted token has also failed, avoid an unbounded loop.
+        if (recoverySteps > 1 && !canRefreshCurrentGeneration) break;
+        if (!session.refreshPromise) {
+          session.refreshPromise = withRefreshLock((isLeaseActive) =>
+            this.tryRefreshToken(session, isLeaseActive)).finally(() => {
+            session.refreshPromise = null;
+          });
+        }
+        const refreshResult = await session.refreshPromise;
+        if (!refreshResult.ok || !this.isCurrentSession(session)) break;
+        generationUsed = session.refreshGeneration;
+        canRefreshCurrentGeneration = refreshResult.adopted;
       }
-      const refreshed = session.refreshPromise ? await session.refreshPromise : true;
-      if (refreshed && session === this.session) {
-        response = await fetch(url, {
-          ...options,
-          headers: { ...headers, Authorization: `Bearer ${this.accessToken}` },
-        });
-      }
+
+      response = await fetch(url, {
+        ...options,
+        headers: { ...headers, Authorization: `Bearer ${this.accessToken}` },
+      });
     }
 
     if (!response.ok) {
@@ -80,31 +164,45 @@ class ApiService {
     return response.json();
   }
 
-  async tryRefreshToken(session) {
+  async tryRefreshToken(session, isLeaseActive = () => true) {
+    if (!this.isCurrentSession(session) || !isLeaseActive()) return { ok: false, adopted: false };
+    // Recheck inside the lock. A peer may have already rotated this pair.
+    const access = localStorage.getItem('access_token');
+    const refresh = localStorage.getItem('refresh_token');
+    if (!access || !refresh) return { ok: false, adopted: false };
+    if (access !== this.accessToken || refresh !== this.refreshToken) {
+      this.accessToken = access;
+      this.refreshToken = refresh;
+      session.refreshGeneration += 1;
+      session.refreshKinds.set(session.refreshGeneration, true);
+      return { ok: true, adopted: true };
+    }
     try {
       const response = await fetch(`${API_BASE}/auth/token/refresh/`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refresh: this.refreshToken }),
+        body: JSON.stringify({ refresh }),
       });
 
       if (response.ok) {
         const data = await response.json();
-        const refresh = data.refresh || this.refreshToken;
-        if (session === this.session && typeof data.access === 'string' && data.access &&
-            typeof refresh === 'string') {
-          this.storeTokens(data.access, refresh);
+        const rotated = data.refresh || refresh;
+        if (isLeaseActive() && this.ownsStoredTokens(session) && typeof data.access === 'string' && data.access &&
+            typeof rotated === 'string') {
+          this.storeTokens(data.access, rotated);
           session.refreshGeneration += 1;
-          return true;
+          session.refreshKinds.set(session.refreshGeneration, false);
+          return { ok: true, adopted: false };
         }
       }
     } catch {
       // Network and parsing failures follow the same path as a rejected refresh.
     }
-    if (session === this.session) {
+    if (!isLeaseActive()) return { ok: false, adopted: false };
+    if (this.ownsStoredTokens(session)) {
       this.clearTokens();
     }
-    return false;
+    return { ok: false, adopted: false };
   }
 
   // ─── Auth ──────────────────────────────────────────────────────────────
@@ -128,7 +226,7 @@ class ApiService {
   }
 
   logout() {
-    this.clearTokens();
+    this.clearTokens({ explicitLogout: true });
   }
 
   async getProfile() {

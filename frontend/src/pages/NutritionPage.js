@@ -102,7 +102,8 @@ export default function NutritionPage() {
     setSearchModalOpen(true);
   };
 
-  const handleOpenCustomFood = (initialQuery = '') => {
+  const handleOpenCustomFood = (initialQuery = '', meal = 'breakfast') => {
+    setActiveMealSlot(meal);
     setCustomFoodInitialQuery(initialQuery);
     setCustomFoodModalOpen(true);
   };
@@ -185,6 +186,7 @@ export default function NutritionPage() {
       {/* ── Search Modal and Save Status ── */}
       <FoodSearchModal
         isOpen={searchModalOpen}
+        selectedDate={selectedDate}
         onClose={() => setSearchModalOpen(false)}
         initialMeal={activeMealSlot}
         onEntryLogged={handleEntryLogged}
@@ -371,7 +373,6 @@ export default function NutritionPage() {
         initialQuery={customFoodInitialQuery}
         onFoodCreated={async () => {
           await fetchData();
-          setActiveMealSlot('breakfast');
           setSearchModalOpen(true);
         }}
       />

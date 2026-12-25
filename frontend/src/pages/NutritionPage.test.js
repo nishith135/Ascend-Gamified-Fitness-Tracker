@@ -18,8 +18,12 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-async function openFoodForLogging() {
-  fireEvent.click(await screen.findByRole('button', { name: 'Add food to Breakfast' }));
+async function openFoodForLogging(meal = 'Breakfast') {
+  fireEvent.click(await screen.findByRole('button', { name: `Add food to ${meal}` }));
+  await selectOats();
+}
+
+async function selectOats() {
   fireEvent.change(screen.getByRole('textbox', { name: 'Search food' }), { target: { value: 'oats' } });
   fireEvent.click(screen.getByRole('button', { name: 'Search' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Select Oats' }));
@@ -28,6 +32,78 @@ async function openFoodForLogging() {
 function submitFood() {
   fireEvent.click(screen.getByRole('button', { name: 'Log Food Entry' }));
 }
+
+function setupFoodLog() {
+  jest.spyOn(api, 'getDayNutrition').mockResolvedValue(day);
+  jest.spyOn(api, 'getNutritionHistory').mockResolvedValue([]);
+  jest.spyOn(api, 'searchFoods').mockResolvedValue({ results: [{ id: 12, name: 'Oats' }] });
+  jest.spyOn(api, 'logFoodEntry').mockResolvedValue({ id: 56 });
+  render(<NutritionPage />);
+}
+
+test('posts and recovers the historical day selected before opening the modal', async () => {
+  setupFoodLog();
+  api.logFoodEntry.mockRejectedValueOnce(new TypeError('Lost response'));
+  await screen.findByText('125');
+  fireEvent.click(screen.getByRole('button', { name: 'Previous Day' }));
+  await openFoodForLogging();
+  const [[today], [historical]] = api.getDayNutrition.mock.calls;
+  expect(historical).not.toBe(today);
+  submitFood();
+  await screen.findByText(/Could not confirm/);
+  expect(api.logFoodEntry).toHaveBeenCalledWith(expect.objectContaining({ date: historical }));
+  expect(api.getDayNutrition).toHaveBeenLastCalledWith(historical);
+});
+
+test('reopening Breakfast resets the previous Lunch selection', async () => {
+  setupFoodLog();
+  await openFoodForLogging();
+  fireEvent.click(screen.getByRole('button', { name: 'lunch' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Close food search' }));
+  await openFoodForLogging();
+  submitFood();
+  await screen.findByText('Oats was added to your nutrition log.');
+  expect(api.logFoodEntry).toHaveBeenCalledWith(expect.objectContaining({ meal: 'breakfast' }));
+});
+
+test('preserves Dinner through registration from an empty search', async () => {
+  setupFoodLog();
+  api.searchFoods.mockResolvedValueOnce({ results: [] });
+  jest.spyOn(api, 'addCustomFood').mockResolvedValue({ id: 12, name: 'Oats' });
+  fireEvent.click(await screen.findByRole('button', { name: 'Add food to Dinner' }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Search food' }), { target: { value: 'Oats' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+  fireEvent.click(await screen.findByRole('button', { name: /Register Custom Food/ }));
+  fireEvent.change(screen.getByPlaceholderText('e.g. Homemade Protein Oats'), { target: { value: 'Oats' } });
+  fireEvent.change(screen.getByPlaceholderText('e.g. 40'), { target: { value: '80' } });
+  screen.getAllByPlaceholderText('0').forEach((input, i) => {
+    fireEvent.change(input, { target: { value: ['300', '10', '40', '5'][i] } });
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Save Custom Food' }));
+  await screen.findByRole('dialog');
+  await selectOats();
+  submitFood();
+  await screen.findByText('Oats was added to your nutrition log.');
+  expect(api.logFoodEntry).toHaveBeenCalledWith(expect.objectContaining({ meal: 'dinner' }));
+});
+
+test('a successful reload still requires checking an uncertain entry before repeating it', async () => {
+  setupFoodLog();
+  api.logFoodEntry.mockRejectedValueOnce(new TypeError('Lost response'));
+  await openFoodForLogging();
+  submitFood();
+  await screen.findByText(/Could not confirm/);
+  expect(screen.getByRole('button', { name: 'Log Food Entry' })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Close food search' }));
+  await openFoodForLogging();
+  submitFood();
+  expect(api.logFoodEntry).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole('button', { name: /I checked.*missing/i }));
+  expect(api.logFoodEntry).toHaveBeenCalledTimes(1);
+  submitFood();
+  await screen.findByText('Oats was added to your nutrition log.');
+  expect(api.logFoodEntry).toHaveBeenCalledTimes(2);
+});
 
 test('shows a 400 validation error and allows a corrected POST without recovery', async () => {
   const getDay = jest.spyOn(api, 'getDayNutrition').mockResolvedValue(day);
@@ -83,6 +159,8 @@ test('reloads the saved entry after losing the POST response', async () => {
   }));
 
   expect(screen.getByRole('alert')).toHaveTextContent('Could not confirm that Oats was saved');
+  expect(screen.getByRole('button', { name: 'Log Food Entry' })).toBeDisabled();
+  submitFood();
   fireEvent.click(screen.getByRole('button', { name: 'Close food search' }));
   expect(screen.getByRole('button', { name: 'Edit weight for Oats' })).toBeInTheDocument();
   expect(screen.getByText('225')).toBeInTheDocument();

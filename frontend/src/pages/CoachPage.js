@@ -94,7 +94,7 @@ function MessageBubble({ message }) {
 const SUGGESTED_PROMPTS = [
   'What should I train today based on my stats?',
   'How close am I to ranking up?',
-  'What are my weakest attributes and how do I fix them?',
+  'What are my weakest attributes and how can I improve them through training?',
   'Give me a personalized workout recommendation.',
   'How is my current consistency and streak?',
 ];
@@ -142,6 +142,7 @@ export default function CoachPage() {
         };
         setMessages((prev) => [...prev, assistantMessage]);
       } catch (err) {
+        setMessages((prev) => prev.slice(0, -1));
         const errorMsg =
           err.data?.detail || err.message || 'AI Coach service is temporarily unavailable.';
         setError(errorMsg);

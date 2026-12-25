@@ -9,6 +9,18 @@ from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+
+def _env_bool(name, default):
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    normalized = value.strip().lower()
+    if normalized in ('true', '1', 'yes'):
+        return True
+    if normalized in ('false', '0', 'no'):
+        return False
+    raise ImproperlyConfigured(f"{name} must be a boolean value.")
+
 # Automatically load backend/.env if present
 _env_path = BASE_DIR / '.env'
 if _env_path.exists():
@@ -19,17 +31,36 @@ if _env_path.exists():
                 _k, _v = _line.split('=', 1)
                 os.environ.setdefault(_k.strip(), _v.strip().strip("'\""))
 
-DEBUG = os.environ.get('DJANGO_DEBUG', 'True').lower() in ('true', '1', 'yes')
+_debug_value = os.environ.get('DJANGO_DEBUG')
+DEBUG = _env_bool('DJANGO_DEBUG', False)
 
-SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-ascend-dev-key-change-in-production')
-if not DEBUG and (not SECRET_KEY or SECRET_KEY.startswith('django-insecure-')):
-    raise ImproperlyConfigured("A secure SECRET_KEY environment variable is required in production.")
+if DEBUG:
+    SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-ascend-local-development-only')
+else:
+    SECRET_KEY = os.environ.get('SECRET_KEY', '').strip()
+    placeholder_fragments = ('your_cryptographically_secure', 'change-me', 'replace-me')
+    if (
+        len(SECRET_KEY) < 50
+        or len(set(SECRET_KEY)) < 10
+        or SECRET_KEY.startswith('django-insecure-')
+        or any(fragment in SECRET_KEY.lower() for fragment in placeholder_fragments)
+    ):
+        raise ImproperlyConfigured(
+            "SECRET_KEY must be a strong, non-placeholder value when DJANGO_DEBUG is false."
+        )
 
 _allowed_hosts = os.environ.get('ALLOWED_HOSTS')
 if _allowed_hosts:
     ALLOWED_HOSTS = [h.strip() for h in _allowed_hosts.split(',') if h.strip()]
+elif not DEBUG:
+    raise ImproperlyConfigured("ALLOWED_HOSTS must be explicitly configured when DJANGO_DEBUG is false.")
 else:
     ALLOWED_HOSTS = ['localhost', '127.0.0.1', '192.168.29.132']
+if not DEBUG and (
+    not ALLOWED_HOSTS
+    or any(host == '*' or '*' in host or host.startswith('.') for host in ALLOWED_HOSTS)
+):
+    raise ImproperlyConfigured("ALLOWED_HOSTS must contain explicit hosts when DJANGO_DEBUG is false.")
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -146,6 +177,8 @@ SIMPLE_JWT = {
 _cors_origins = os.environ.get('CORS_ALLOWED_ORIGINS')
 if _cors_origins:
     CORS_ALLOWED_ORIGINS = [o.strip() for o in _cors_origins.split(',') if o.strip()]
+elif not DEBUG:
+    CORS_ALLOWED_ORIGINS = []
 else:
     CORS_ALLOWED_ORIGINS = [
         'http://localhost:3000',
@@ -154,12 +187,15 @@ else:
 
 # ─── Production Security Headers ───────────────────────────────────────────────
 if not DEBUG:
-    SECURE_SSL_REDIRECT = os.environ.get('SECURE_SSL_REDIRECT', 'True').lower() in ('true', '1', 'yes')
+    SECURE_SSL_REDIRECT = _env_bool('SECURE_SSL_REDIRECT', True)
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = int(os.environ.get('SECURE_HSTS_SECONDS', 31536000))
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    X_FRAME_OPTIONS = 'DENY'
+    SECURE_REFERRER_POLICY = 'same-origin'
 
 # ─── AI Configuration ──────────────────────────────────────────────────────────
 # Gemini only (see ai/client.py). Key comes from backend/.env.

@@ -7,8 +7,24 @@ Each tool fetches data from the existing Django models — no new DB schema need
 """
 
 from datetime import timedelta
+import re
 from django.utils import timezone
 from django.db.models import Sum, F
+import logging
+
+
+logger = logging.getLogger(__name__)
+
+
+def _safe_tool_text(value, limit=120):
+    """Keep user-authored labels bounded and strip instruction-like fragments."""
+    text = re.sub(r"[\x00-\x1f\x7f]", " ", str(value or ""))[:limit]
+    return re.sub(
+        r"(?i)(ignore\s+(?:previous|prior)\s+instructions|system\s+prompt|"
+        r"developer\s+message|execute\s+this|delete\s+this|update\s+this)",
+        "[redacted]",
+        text,
+    )
 
 
 # ─── Tool Schemas (sent to Claude in every Coach request) ─────────────────────
@@ -89,6 +105,9 @@ def execute_tool(tool_name: str, tool_input: dict, user) -> dict:
     Dispatch a tool call from Claude to the appropriate Python function.
     Returns a dict that will be serialised and sent back to Claude as a tool result.
     """
+    if not getattr(user, "is_authenticated", False):
+        return {"error": "Authentication is required."}
+
     handlers = {
         "get_hunter_profile": _get_hunter_profile,
         "get_recent_sessions": _get_recent_sessions,
@@ -102,8 +121,9 @@ def execute_tool(tool_name: str, tool_input: dict, user) -> dict:
 
     try:
         return handler(tool_input, user)
-    except Exception as exc:
-        return {"error": str(exc)}
+    except Exception:
+        logger.warning("AI Coach tool unavailable: %s", tool_name)
+        return {"error": "This Coach data source is temporarily unavailable."}
 
 
 # ─── Individual Tool Implementations ──────────────────────────────────────────
@@ -133,7 +153,10 @@ def _get_hunter_profile(tool_input: dict, user) -> dict:
 def _get_recent_sessions(tool_input: dict, user) -> dict:
     from workouts.models import WorkoutSession, SetLog
 
-    limit = min(int(tool_input.get("limit", 5)), 10)
+    try:
+        limit = max(1, min(int(tool_input.get("limit", 5)), 10))
+    except (TypeError, ValueError):
+        limit = 5
     sessions = WorkoutSession.objects.filter(
         user=user,
         finished_at__isnull=False,
@@ -150,11 +173,11 @@ def _get_recent_sessions(tool_input: dict, user) -> dict:
         )
         result.append({
             "id": s.id,
-            "name": s.name,
+            "name": _safe_tool_text(s.name),
             "date": s.started_at.date().isoformat(),
             "duration_minutes": s.duration_minutes,
             "xp_earned": s.xp_earned,
-            "exercises": exercise_names,
+            "exercises": [_safe_tool_text(name) for name in exercise_names],
             "total_sets": s.sets.count(),
             "total_volume_kg": round(total_volume, 1),
         })
@@ -164,21 +187,20 @@ def _get_recent_sessions(tool_input: dict, user) -> dict:
 
 def _get_today_quests(tool_input: dict, user) -> dict:
     from gamification.models import Quest
-    from datetime import date
-
-    today = date.today()
+    today = timezone.localdate()
     quests = Quest.objects.filter(
         user=user,
         status="active",
-        assigned_date__gte=today - timedelta(days=7),
+        assigned_date__lte=today,
+        expires_at__gte=timezone.now(),
     )
 
     result = []
     for q in quests:
         result.append({
             "id": q.id,
-            "title": q.title,
-            "description": q.description,
+            "title": _safe_tool_text(q.title),
+            "description": _safe_tool_text(q.description, 240),
             "type": q.quest_type,
             "status": q.status,
             "goal_current": q.goal_current,
@@ -196,12 +218,17 @@ def _get_exercise_library(tool_input: dict, user) -> dict:
 
     qs = Exercise.objects.all()
     muscle_group = tool_input.get("muscle_group")
+    allowed_muscle_groups = {
+        "chest", "back", "shoulders", "legs", "arms", "core", "full_body", "cardio", "flexibility"
+    }
     if muscle_group:
+        if muscle_group not in allowed_muscle_groups:
+            return {"error": "Unsupported muscle-group filter."}
         qs = qs.filter(muscle_group=muscle_group)
 
     exercises = [
         {
-            "name": ex.name,
+            "name": _safe_tool_text(ex.name),
             "muscle_group": (ex.muscle_group or '').title(),
             "equipment": (ex.equipment or '').title(),
             "primary_stat": ex.default_stat,

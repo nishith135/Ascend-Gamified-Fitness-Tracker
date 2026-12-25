@@ -81,6 +81,39 @@ test('supports keyboard selection and exposes labels for portion inputs', async 
   expect(screen.getByRole('spinbutton', { name: 'Exact weight (g)' })).toHaveValue(80);
 });
 
+test('entering grams deselects the portion and disables quantity', async () => {
+  render(<FoodSearchModal isOpen selectedDate="2026-12-23" onClose={jest.fn()} />);
+  await selectFood();
+  const quantity = screen.getByRole('spinbutton', { name: 'Quantity' });
+  fireEvent.change(quantity, { target: { value: '3' } });
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Exact weight (g)' }), { target: { value: '45' } });
+  expect(screen.getByRole('combobox', { name: 'Portion' })).toHaveValue('');
+  expect(quantity).toBeDisabled();
+  expect(quantity).toHaveValue(null);
+  fireEvent.click(screen.getByRole('button', { name: 'Log Food Entry' }));
+  await screen.findByText('Oats was added to your nutrition log.');
+  expect(JSON.parse(api.request.mock.calls[0][1].body)).toMatchObject({
+    grams: 45, portion_id: null, quantity: null, amount_method: 'weighed',
+  });
+});
+
+test('choosing a portion again restores quantity and posts the displayed portion', async () => {
+  render(<FoodSearchModal isOpen selectedDate="2026-12-23" onClose={jest.fn()} />);
+  await selectFood();
+  const weight = screen.getByRole('spinbutton', { name: 'Exact weight (g)' });
+  fireEvent.change(weight, { target: { value: '45' } });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Portion' }), { target: { value: '34' } });
+  const quantity = screen.getByRole('spinbutton', { name: 'Quantity' });
+  expect(quantity).toBeEnabled();
+  fireEvent.change(quantity, { target: { value: '3' } });
+  expect(weight).toHaveValue(240);
+  fireEvent.click(screen.getByRole('button', { name: 'Log Food Entry' }));
+  await screen.findByText('Oats was added to your nutrition log.');
+  expect(JSON.parse(api.request.mock.calls[0][1].body)).toMatchObject({
+    grams: 240, portion_id: 34, quantity: 3, amount_method: 'portion',
+  });
+});
+
 async function reopenDuringSave() {
   let resolveSave, rejectSave;
   const pendingSave = new Promise((resolve, reject) => {
@@ -95,7 +128,7 @@ async function reopenDuringSave() {
     return (
       <>
         <button onClick={() => setOpen(true)}>Add food</button>
-        <FoodSearchModal isOpen={open} onClose={() => setOpen(false)} onEntryLogged={onEntryLogged} />
+        <FoodSearchModal isOpen={open} selectedDate="2026-12-23" onClose={() => setOpen(false)} onEntryLogged={onEntryLogged} />
       </>
     );
   }
@@ -185,7 +218,7 @@ test.each([
 ])('posts amount_method %s (estimated=%s, portion selected=%s)', async (method, estimated, hasPortion) => {
   const onClose = jest.fn();
   const onEntryLogged = jest.fn();
-  render(<FoodSearchModal isOpen onClose={onClose} onEntryLogged={onEntryLogged} />);
+  render(<FoodSearchModal isOpen selectedDate="2026-12-23" onClose={onClose} onEntryLogged={onEntryLogged} />);
   await selectFood();
 
   if (!hasPortion) {
@@ -204,7 +237,7 @@ test.each([
   expect(endpoint).toBe('/nutrition/entries/');
   expect(options.method).toBe('POST');
   const { date, ...payload } = JSON.parse(options.body);
-  expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(date).toBe('2026-12-23');
   expect(onEntryLogged).toHaveBeenCalledWith(date);
   expect(payload).toEqual({
     food_id: food.id,

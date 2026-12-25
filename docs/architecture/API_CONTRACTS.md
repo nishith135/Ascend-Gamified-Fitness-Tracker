@@ -233,4 +233,6 @@ Parses freeform training text into structured sets.
 Multi-turn conversational performance coach with tool access.
 - **Request Body:** `{ "messages": [{ "role": "user", "content": "How was my training volume this week?" }] }`
 - **Response (200 OK):** `{ "reply": "...", "tools_used": ["get_recent_sessions"] }`
+- **Authentication:** Required. The Coach can only access read-only data owned by the authenticated request user.
+- **Policy:** Requests must be fitness-related and about the current user. Unrelated, cross-user, prompt-injection, malformed, or instruction-disclosure requests return `400` with `{ "detail": "..." }`.
 
