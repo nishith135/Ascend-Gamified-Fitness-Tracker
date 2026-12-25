@@ -14,7 +14,7 @@ export default function BottomNavBar() {
   return (
     <nav
       aria-label="Primary Navigation"
-      className="sticky bottom-0 left-0 right-0 z-30 w-full bg-white border-t border-app-border safe-bottom"
+      className="shrink-0 z-30 w-full bg-white border-t border-app-border safe-bottom"
     >
       <div className="flex items-center justify-around min-h-[60px] px-1.5 pt-1">
         {NAV_ITEMS.map((item) => (
