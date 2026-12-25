@@ -225,8 +225,24 @@ class ApiService {
     return result;
   }
 
+  revokeRefreshToken(refresh, access) {
+    if (!refresh) return;
+    return Promise.resolve(fetch(`${API_BASE}/auth/logout/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(access ? { Authorization: `Bearer ${access}` } : {}),
+      },
+      body: JSON.stringify({ refresh }),
+    })).catch(() => undefined);
+  }
+
   logout() {
+    const refresh = this.refreshToken;
+    const access = this.accessToken;
     this.clearTokens({ explicitLogout: true });
+    // Local sign-out is immediate; server revocation is best effort.
+    void this.revokeRefreshToken(refresh, access);
   }
 
   async getProfile() {

@@ -92,6 +92,21 @@ test('an explicit sign out still ends the same session after a peer rotation', a
   expect(localStorage.getItem('refresh_token')).toBeNull();
 });
 
+test('explicit sign out revokes the refresh token without blocking local cleanup', () => {
+  api.logout();
+
+  expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/\/auth\/logout\/$/), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer old-access',
+    },
+    body: JSON.stringify({ refresh: 'old-refresh' }),
+  });
+  expect(localStorage.getItem('access_token')).toBeNull();
+  expect(localStorage.getItem('refresh_token')).toBeNull();
+});
+
 test('a late 401 never retries a write as a different account', async () => {
   const peer = anotherTab();
   let finish;

@@ -1,6 +1,7 @@
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
@@ -96,3 +97,23 @@ class MeView(APIView):
         serializer.save()
         # Return the full profile after update
         return Response(UserProfileSerializer(request.user.profile).data)
+
+
+class LogoutView(APIView):
+    """POST /api/auth/logout/ — Revoke the submitted refresh token."""
+
+    # Logout must still work when the short-lived access token has expired.
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        refresh_value = request.data.get('refresh')
+        if not isinstance(refresh_value, str) or not refresh_value.strip():
+            return Response({'detail': 'A refresh token is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            RefreshToken(refresh_value).blacklist()
+        except TokenError:
+            # Revocation is intentionally idempotent. A token that is already
+            # invalid or blacklisted is no longer usable, so report success.
+            pass
+        return Response(status=status.HTTP_204_NO_CONTENT)
