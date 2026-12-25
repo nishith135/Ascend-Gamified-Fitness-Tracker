@@ -17,12 +17,12 @@ export default function AppLayout() {
   const isWorkoutActive = location.pathname === '/workout';
 
   return (
-    <div className="w-full max-w-[430px] mx-auto h-dvh bg-app-canvas shadow-phone-frame border-x border-neutral-200/80 flex flex-col relative overflow-hidden text-neutral-800">
+    <div className="w-full max-w-[480px] mx-auto min-h-dvh bg-app-canvas shadow-phone-frame border-x border-neutral-200/80 flex flex-col relative overflow-hidden text-neutral-800">
       {/* Dynamic Header (suppressed during active workout) */}
       {!isWorkoutActive && <TopAppBar />}
 
       {/* Main Scrollable Content Area */}
-      <main className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-3 space-y-4">
+      <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] space-y-4 scroll-smooth">
         <Routes>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/exercises" element={<ExerciseLibraryPage />} />

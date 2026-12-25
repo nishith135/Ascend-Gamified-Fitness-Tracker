@@ -10,156 +10,94 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     setError('');
     setLoading(true);
-    
-    // Add pulse effect visually
-    const btn = document.getElementById('login-btn');
-    if (btn) btn.classList.add('pulse-effect');
-
     try {
       await login(form.username, form.password);
       navigate('/');
     } catch (err) {
-      setError(err.data?.detail || 'Invalid credentials. Please try again.');
-      if (btn) btn.classList.remove('pulse-effect');
+      setError(err.data?.detail || 'We could not sign you in. Check your details and try again.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="relative z-10 w-full max-w-md px-hud-inset sm:px-0 mx-auto mt-20">
-      <div className="glass-panel rounded-xl p-8 sm:p-10 flex flex-col gap-8 relative overflow-hidden animate-in">
-        {/* Top decorative line */}
-        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-monarch-crimson to-transparent opacity-70"></div>
-        
-        {/* Header Section */}
-        <header className="text-center flex flex-col gap-2 relative">
-          <div className="absolute -top-4 left-0 w-2 h-2 bg-monarch-crimson shadow-[0_0_8px_#e11d48] animate-pulse"></div>
-          <h1 className="font-monarch-display text-headline-status-mobile md:text-headline-status text-monarch-crimson tracking-tighter uppercase crimson-text-glow flicker">
-            Monarch System
-          </h1>
-          <p className="font-label-system text-label-system text-on-surface-variant uppercase opacity-80 tracking-[0.2em]">
-            Enter the Shadow Realm
-          </p>
+    <div className="w-full max-w-[480px] mx-auto px-5 py-8 sm:px-8 motion-enter">
+      <div className="app-card p-5 sm:p-8">
+        <header className="mb-8">
+          <div className="flex items-center gap-3 mb-5">
+            <div className="size-11 rounded-2xl bg-brand-forest text-white flex items-center justify-center font-bold text-lg">A</div>
+            <div>
+              <p className="text-sm font-semibold text-brand-forest">ASCEND</p>
+              <p className="text-xs text-neutral-500">Training, made consistent.</p>
+            </div>
+          </div>
+          <h1 className="text-2xl font-semibold text-neutral-900 text-balance">Welcome back</h1>
+          <p className="mt-2 text-sm leading-6 text-neutral-600 text-pretty">Pick up where your training left off.</p>
         </header>
 
         {error && (
-          <div className="bg-error-container/20 border border-error/50 text-error p-3 rounded text-sm text-center">
+          <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
             {error}
           </div>
         )}
 
-        {/* Demo Account Quick Fill Button */}
-        <div className="bg-surface-container-lowest/40 border border-primary/20 rounded-lg p-3 flex flex-col gap-2">
-          <div className="flex items-center justify-between text-[11px] font-label-system">
-            <span className="text-primary flex items-center gap-1">
-              <span className="material-symbols-outlined text-[14px]">terminal</span>
-              TEST HUNTER ACCOUNT
-            </span>
-            <span className="text-on-surface-variant/60 font-mono text-[10px]">C-RANK // LVL 5</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setForm({ username: 'hunter@ascend.com', password: 'Password123!' });
-              setError('');
-            }}
-            className="w-full py-2 px-3 rounded bg-monarch-crimson/15 hover:bg-monarch-crimson/25 border border-monarch-crimson/40 text-monarch-crimson transition-all font-label-system text-[11px] uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[14px]">smart_toy</span>
-            Auto-Fill Credentials (hunter@ascend.com)
-          </button>
-        </div>
-
-        {/* Form Section */}
-        <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
-          {/* ID/Username/Email Input */}
-          <div className="flex flex-col gap-2">
-            <label className="font-label-system text-[10px] text-primary uppercase flex justify-between" htmlFor="hunter-id">
-              <span>Email or Hunter Name</span>
-              <span className="text-on-surface-variant/50">[REQ]</span>
-            </label>
-            <div className="relative">
-              <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-monarch-crimson/70 text-sm">badge</span>
-              <input 
-                id="hunter-id" 
-                type="text" 
-                required 
-                autoComplete="username" 
-                placeholder="hunter@ascend.com or hunter" 
-                className="hud-input w-full bg-surface-container-lowest/50 rounded pl-10 pr-4 py-3 font-body-main text-sm text-primary-fixed placeholder:text-outline-variant focus:ring-0 focus:border-monarch-crimson transition-colors"
-                value={form.username}
-                onChange={(e) => setForm({ ...form, username: e.target.value })}
-              />
-            </div>
+        <form className="space-y-5" onSubmit={handleSubmit}>
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-neutral-800" htmlFor="hunter-id">Email or username</label>
+            <input
+              id="hunter-id"
+              type="text"
+              required
+              autoComplete="username"
+              placeholder="you@example.com"
+              className="w-full rounded-xl border border-app-border-strong bg-white px-3.5 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-brand-forest focus:ring-2 focus:ring-brand-forest/15"
+              value={form.username}
+              onChange={(event) => setForm({ ...form, username: event.target.value })}
+            />
           </div>
 
-          {/* Password Input */}
-          <div className="flex flex-col gap-2">
-            <label className="font-label-system text-[10px] text-primary uppercase flex justify-between" htmlFor="auth-key">
-              <span>Authorization Key</span>
-              <span className="text-on-surface-variant/50">[REQ]</span>
-            </label>
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-neutral-800" htmlFor="auth-key">Password</label>
             <div className="relative">
-              <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-monarch-crimson/70 text-sm">key</span>
-              <input 
-                id="auth-key" 
-                type={showPassword ? "text" : "password"} 
-                required 
-                autoComplete="current-password" 
-                placeholder="••••••••••••" 
-                className="hud-input w-full bg-surface-container-lowest/50 rounded pl-10 pr-10 py-3 font-body-main text-sm text-primary-fixed placeholder:text-outline-variant focus:ring-0 focus:border-monarch-crimson transition-colors"
+              <input
+                id="auth-key"
+                type={showPassword ? 'text' : 'password'}
+                required
+                autoComplete="current-password"
+                placeholder="Your password"
+                className="w-full rounded-xl border border-app-border-strong bg-white px-3.5 py-3 pr-12 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-brand-forest focus:ring-2 focus:ring-brand-forest/15"
                 value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
+                onChange={(event) => setForm({ ...form, password: event.target.value })}
               />
-              <button 
-                type="button" 
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-outline-variant hover:text-monarch-crimson transition-colors"
+              <button
+                type="button"
+                onClick={() => setShowPassword((visible) => !visible)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="tap-target absolute right-0 top-1/2 -translate-y-1/2 rounded-xl text-neutral-500 hover:text-brand-forest motion-press"
               >
-                <span className="material-symbols-outlined text-sm">{showPassword ? 'visibility_off' : 'visibility'}</span>
+                <span className="material-symbols-outlined text-[20px]">{showPassword ? 'visibility_off' : 'visibility'}</span>
               </button>
             </div>
           </div>
 
-          {/* Action Button */}
-          <div className="pt-4">
-            <button 
-              id="login-btn" 
-              type="submit" 
-              disabled={loading}
-              className="monarch-btn w-full rounded py-4 font-label-system text-label-system uppercase tracking-widest flex items-center justify-center gap-2 group"
-            >
-              <span>{loading ? 'Authenticating...' : 'Initialize System'}</span>
-              <span className="material-symbols-outlined text-[16px] group-hover:translate-x-1 transition-transform">arrow_forward_ios</span>
-            </button>
-          </div>
+          <button
+            id="login-btn"
+            type="submit"
+            disabled={loading}
+            className="motion-press w-full rounded-xl bg-brand-forest px-4 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-brand-forest-dark disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {loading ? 'Signing in…' : 'Sign in'}
+          </button>
         </form>
 
-        {/* Secondary Actions */}
-        <footer className="flex flex-col sm:flex-row justify-between items-center gap-4 mt-2 pt-6 border-t border-monarch-crimson/20">
-          <button className="font-label-system text-[10px] text-on-surface-variant hover:text-primary transition-colors uppercase tracking-wider flex items-center gap-1">
-            <span className="material-symbols-outlined text-[12px]">lock_reset</span>
-            Recover Access
-          </button>
-          <Link to="/register" className="font-label-system text-[10px] text-on-surface-variant hover:text-primary transition-colors uppercase tracking-wider flex items-center gap-1">
-            <span className="material-symbols-outlined text-[12px]">person_add</span>
-            New Hunter Registration
-          </Link>
-        </footer>
-
-        {/* Bottom decorative line */}
-        <div className="absolute bottom-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-monarch-crimson/50 to-transparent"></div>
-      </div>
-
-      {/* System Status Indicator */}
-      <div className="fixed bottom-margin-safe right-margin-safe hidden sm:flex items-center gap-2 text-[10px] font-label-system text-monarch-crimson/60 uppercase">
-        <div className="w-1.5 h-1.5 rounded-full bg-monarch-crimson animate-pulse"></div>
-        SYS.ONLINE // V.1.0.4
+        <p className="mt-7 border-t border-app-border pt-5 text-center text-sm text-neutral-600">
+          New to ASCEND?{' '}
+          <Link to="/register" className="font-semibold text-brand-forest underline-offset-4 hover:underline">Create an account</Link>
+        </p>
       </div>
     </div>
   );

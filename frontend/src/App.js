@@ -16,7 +16,7 @@ function ProtectedRoute({ children }) {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-dvh bg-[#F1F3F5]">
+      <div className="flex items-center justify-center min-h-dvh bg-app-canvas">
         <div className="w-8 h-8 border-3 border-[#1B4D3E] border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
@@ -34,7 +34,7 @@ function PublicRoute({ children }) {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-dvh bg-[#F1F3F5]">
+      <div className="flex items-center justify-center min-h-dvh bg-app-canvas">
         <div className="w-8 h-8 border-3 border-[#1B4D3E] border-t-transparent rounded-full animate-spin"></div>
       </div>
     );

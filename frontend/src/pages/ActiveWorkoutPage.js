@@ -440,7 +440,7 @@ export default function ActiveWorkoutPage() {
       {/* Sticky Header */}
       <div className="flex justify-between items-center app-card p-3.5 sticky top-3 z-30 shadow-sm">
         <div>
-          <div className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">Active Session</div>
+          <div className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">Workout in progress</div>
           <h1 className="text-sm font-bold text-neutral-900 truncate max-w-[140px]">
             {session.name}
           </h1>

@@ -249,13 +249,13 @@ export default function DashboardPage() {
         </ResponsiveContainer>
       </section>
 
-      {/* ── Active Quests ── */}
+      {/* ── Today's plan ── */}
       <section className="app-card p-4">
         <div className="flex items-center justify-between mb-3.5 pb-2.5 border-b border-app-border">
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-brand-forest text-[18px]">task_alt</span>
             <h3 className="text-xs font-semibold tracking-wider text-neutral-700 uppercase">
-              Active Quests
+              Today’s plan
             </h3>
           </div>
           <div className="flex items-center gap-2">
@@ -263,12 +263,12 @@ export default function DashboardPage() {
               onClick={handleSummonAiQuests}
               disabled={generatingAiQuests}
               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-forest-soft hover:bg-brand-forest/10 text-brand-forest text-xs font-medium border border-brand-forest/20 transition-all duration-150 active:scale-95 disabled:opacity-50"
-              title="Summon personalized AI coaching directives"
+              title="Get personalized coaching suggestions"
             >
               <span className={`material-symbols-outlined text-[13px] ${generatingAiQuests ? 'animate-spin' : ''}`}>
                 {generatingAiQuests ? 'sync' : 'auto_awesome'}
               </span>
-              {generatingAiQuests ? 'Generating...' : 'AI Directives'}
+              {generatingAiQuests ? 'Preparing…' : 'Coach suggestions'}
             </button>
             {totalQuests > 0 && (
               <span className="text-xs font-medium text-neutral-500 tabular-nums">
@@ -278,13 +278,13 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* AI Coaching Directives Panel */}
+        {/* Coach suggestions panel */}
         {aiQuests.length > 0 && (
           <div className="mb-3.5 p-3 rounded-xl bg-[#F8F9FA] border border-brand-forest/20 shadow-card-subtle">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-semibold text-brand-forest tracking-wide flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-[14px]">psychology</span>
-                AI Coaching Directives
+                Coach suggestions
               </span>
               <button
                 onClick={() => setAiQuests([])}
@@ -315,7 +315,7 @@ export default function DashboardPage() {
 
         {activeQuests.length === 0 && (
           <p className="text-neutral-500 text-xs italic text-center py-3">
-            {completedQuests > 0 ? '✓ All quests complete for today!' : 'Loading quests...'}
+            {completedQuests > 0 ? '✓ Your plan is complete for today.' : 'Loading today’s plan…'}
           </p>
         )}
 
@@ -329,7 +329,7 @@ export default function DashboardPage() {
                     <span className="material-symbols-outlined text-[11px]" style={{ fontVariationSettings: "'FILL' 1" }}>
                       {cfg.icon}
                     </span>
-                    {quest.quest_type.toUpperCase()}
+                    {quest.quest_type === 'weekly' ? 'Weekly' : 'Today'}
                   </span>
                   <div className="flex-1 min-w-0">
                     <div className="text-xs font-semibold text-neutral-900 leading-snug">
@@ -361,7 +361,7 @@ export default function DashboardPage() {
           })}
         </ul>
 
-        {/* Completed Quests section */}
+        {/* Completed plan section */}
         {completedQuests > 0 && (
           <div className="mt-3.5 pt-3 border-t border-app-border space-y-1.5">
             <span className="text-[10px] font-semibold text-neutral-400 tracking-wider uppercase block mb-1">

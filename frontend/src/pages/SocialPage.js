@@ -130,7 +130,7 @@ export default function SocialPage() {
         <div>
           <span className="text-[10px] font-bold text-[#1B4D3E] tracking-wider uppercase flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-[#1B4D3E]"></span>
-            ASCEND COMMUNITY
+            Your community
           </span>
           <h2 className="text-lg font-bold text-neutral-900 tracking-tight mt-0.5">
             Leaderboard & Network

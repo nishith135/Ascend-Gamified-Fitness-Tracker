@@ -175,7 +175,7 @@ export default function CoachPage() {
           </div>
           <div>
             <h1 className="text-sm font-bold text-neutral-900 uppercase tracking-wide">
-              ASCEND AI Coach
+              ASCEND Coach
             </h1>
             <p className="text-[11px] text-neutral-500 font-medium">
               Performance Intelligence & Training Guidance
